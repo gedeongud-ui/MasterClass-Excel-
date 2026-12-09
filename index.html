@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MasterClass Excel — Formation Pratique &amp; Congo-Brazzaville</title>
+  <title>MasterClass Excel — Formation Complète, Audio, Quiz &amp; Pratique</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Barre supérieure façon plateforme LMS (inspirée de suanx.onrender.com/courses/2/learn/15) -->
+  <!-- Barre supérieure -->
   <header class="topbar">
     <div class="topbar-left">
       <button id="toggleSidebarBtn" class="icon-btn" aria-label="Ouvrir ou fermer le menu des cours" title="Menu des leçons">☰</button>
@@ -15,7 +15,7 @@
         <span class="brand-badge">XLS</span>
         <div>
           <span class="brand-title">MasterClass Excel</span>
-          <span class="brand-sub">Brazzaville • Cours &amp; Pratique</span>
+          <span class="brand-sub">Brazzaville • Cours Audio, Quiz &amp; Pratique</span>
         </div>
       </div>
     </div>
@@ -48,7 +48,7 @@
       <div id="courseNav" class="course-nav"></div>
     </aside>
 
-    <!-- Zone principale d'apprentissage -->
+    <!-- Zone principale pleine largeur (plus d'écran divisé en deux !) -->
     <main class="main-content">
       <div class="lesson-header">
         <div class="lesson-breadcrumb" id="lessonBreadcrumb">Partie I • Fondations</div>
@@ -59,101 +59,163 @@
         <div class="lesson-tags" id="lessonTags"></div>
       </div>
 
-      <!-- Onglets mobiles / navigation rapide entre Cours et Pratique -->
-      <div class="view-switcher">
-        <button class="switch-tab active" data-target="theoryPanel">1. Cours &amp; Méthode</button>
-        <button class="switch-tab" data-target="practicePanel">2. Pratique (Mobile &amp; PC)</button>
+      <!-- Indicateur d'étape : Étape 1 (Cours + Audio) -> Étape 2 (Quiz ou Atelier Pratique) -->
+      <div class="step-stepper" role="tablist" aria-label="Étapes de la leçon">
+        <button type="button" id="stepCourseBtn" class="step-pill active">
+          <span class="step-num">1</span>
+          <span>Leçon &amp; Écoute Audio</span>
+        </button>
+        <div class="step-line"></div>
+        <button type="button" id="stepEvalBtn" class="step-pill">
+          <span class="step-num">2</span>
+          <span id="stepEvalLabel">Quiz de validation</span>
+        </button>
       </div>
 
-      <div class="workspace-grid">
-        <!-- Colonne gauche : Théorie, formules et raccourcis -->
-        <section id="theoryPanel" class="card theory-panel active-pane">
-          <div id="lessonTheory"></div>
-        </section>
-
-        <!-- Colonne droite : Espace pratique hybride (tactile + clavier + WhatsApp corrigé) -->
-        <section id="practicePanel" class="card practice-panel">
-          <div class="practice-header">
+      <!-- ÉTAPE 1 : COURS PLEINE LARGEUR + LECTEUR AUDIO -->
+      <section id="courseStage" class="card stage-card">
+        <!-- Lecteur Audio du cours (Synthèse vocale française intégrée) -->
+        <div class="audio-bar" aria-label="Option audio du cours">
+          <div class="audio-info">
+            <span class="audio-icon">🔊</span>
             <div>
-              <span class="pill pill-practice">Atelier Pratique</span>
-              <h2 id="exerciseHeading">Exercice d'application</h2>
-            </div>
-            <div class="mode-badge" id="deviceHint">Mode Hybride : Tactile &amp; Clavier</div>
-          </div>
-
-          <div id="exerciseInstructions" class="exercise-box"></div>
-
-          <!-- Bac à sable Excel interactif (adapté téléphone sans clavier ET PC avec clavier) -->
-          <div class="sandbox-wrapper">
-            <div class="sandbox-toolbar">
-              <div class="sandbox-title">Simulateur Excel Interactif (Téléphone &amp; PC)</div>
-              <div class="sandbox-actions">
-                <button id="copyForExcelBtn" class="btn-secondary" title="Copier le tableau pour le coller dans Microsoft Excel (Ctrl+V)">
-                  📋 Copier pour Excel (PC)
-                </button>
-                <button id="resetGridBtn" class="btn-ghost" title="Réinitialiser la grille">
-                  ↺ Réinitialiser
-                </button>
-              </div>
-            </div>
-
-            <!-- Barre de formule Excel -->
-            <div class="formula-bar-wrap">
-              <div id="activeCellRef" class="name-box">A1</div>
-              <div class="fx-label">fx</div>
-              <input type="text" id="formulaInput" class="formula-input" placeholder="Touche un bouton ci-dessous ou saisis une formule (=SOMME(...))" autocomplete="off" spellcheck="false" />
-              <button id="applyFormulaBtn" class="btn-apply">Valider</button>
-            </div>
-
-            <!-- Clavier virtuel spécial formules Excel pour smartphone sans clavier -->
-            <div class="touch-keypad" aria-label="Clavier tactile de formules Excel">
-              <div class="keypad-label">Clavier tactile formules (spécial mobile sans clavier) :</div>
-              <div class="keypad-keys">
-                <button type="button" class="key-btn key-op" data-insert="=">=</button>
-                <button type="button" class="key-btn key-fn" data-insert="SOMME(">SOMME(</button>
-                <button type="button" class="key-btn key-fn" data-insert="SI(">SI(</button>
-                <button type="button" class="key-btn key-fn" data-insert="ET(">ET(</button>
-                <button type="button" class="key-btn key-fn" data-insert="NB.SI(">NB.SI(</button>
-                <button type="button" class="key-btn key-fn" data-insert="SOMME.SI.ENS(">SOMME.SI.ENS(</button>
-                <button type="button" class="key-btn key-fn" data-insert="RECHERCHEX(">RECHERCHEX(</button>
-                <button type="button" class="key-btn key-fn" data-insert="ARRONDI(">ARRONDI(</button>
-                <button type="button" class="key-btn" data-insert=";">;</button>
-                <button type="button" class="key-btn" data-insert=":">:</button>
-                <button type="button" class="key-btn" data-insert="$">$</button>
-                <button type="button" class="key-btn" data-insert="(">(</button>
-                <button type="button" class="key-btn" data-insert=")">)</button>
-                <button type="button" class="key-btn" data-insert='"'>"</button>
-                <button type="button" class="key-btn" data-insert="+">+</button>
-                <button type="button" class="key-btn" data-insert="-">-</button>
-                <button type="button" class="key-btn" data-insert="*">*</button>
-                <button type="button" class="key-btn" data-insert="/">/</button>
-                <button type="button" class="key-btn key-del" id="keypadBackspace">⌫</button>
-              </div>
-              <div class="keypad-tip">Astuce mobile : touche une cellule cible, appuie sur les boutons de formule, ou touche une autre cellule de la grille pour insérer sa référence automatiquement.</div>
-            </div>
-
-            <!-- Grille du mini-tableur -->
-            <div class="grid-scroll">
-              <table id="excelGrid" class="excel-grid"></table>
-            </div>
-
-            <!-- Vérification immédiate + Indice de contrôle -->
-            <div class="check-bar">
-              <button id="checkAnswerBtn" class="btn-primary">Vérifier mon calcul dans le simulateur</button>
-              <span id="checkFeedback" class="check-feedback"></span>
+              <div class="audio-title">Écouter le cours (Option Audio)</div>
+              <div class="audio-sub" id="audioStatus">Appuie sur Écouter pour entendre la lecture vocale de cette leçon</div>
             </div>
           </div>
+          <div class="audio-controls">
+            <button type="button" id="audioPlayPauseBtn" class="audio-btn primary">▶ Écouter le cours</button>
+            <button type="button" id="audioStopBtn" class="audio-btn" disabled>⏹ Arrêter</button>
+            <label class="speed-label" for="audioRateSelect">
+              Vitesse :
+              <select id="audioRateSelect" class="speed-select">
+                <option value="0.9">0.9x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.15">1.15x</option>
+              </select>
+            </label>
+          </div>
+        </div>
 
-          <!-- Bloc Corrigé : visible pour Chapitres 1 & 2, redirection WhatsApp pré-remplie pour tous les autres -->
-          <div id="solutionContainer" class="solution-box"></div>
-        </section>
-      </div>
+        <!-- Contenu du cours -->
+        <div id="lessonTheory" class="theory-body"></div>
+
+        <!-- Bouton "Suivant" en bas du cours pour passer au Quiz ou à la Pratique -->
+        <div class="stage-cta-bar">
+          <div class="stage-cta-hint" id="nextStageHint">Tu as terminé la lecture ou l'écoute ? Passe maintenant à l'étape suivante.</div>
+          <button type="button" id="goToStep2Btn" class="btn-next-stage">Suivant : Passer au Quiz →</button>
+        </div>
+      </section>
+
+      <!-- ÉTAPE 2A : QUIZ INTERACTIF (pour Partie I & Partie II — Théorie & Découverte) -->
+      <section id="quizStage" class="card stage-card hidden">
+        <div class="stage-top-back">
+          <button type="button" class="btn-back-course" data-back="course">← Revenir au cours (et à l'audio)</button>
+          <span class="pill pill-quiz" id="quizBadgeCount">Quiz de compréhension</span>
+        </div>
+
+        <div class="quiz-intro">
+          <h2 id="quizHeading">Vérifie tes acquis sur ce chapitre</h2>
+          <p>Réponds aux questions ci-dessous basées sur le cours que tu viens de suivre, puis clique sur <strong>Valider mes réponses</strong>.</p>
+        </div>
+
+        <div id="quizQuestionsContainer" class="quiz-list"></div>
+
+        <div class="quiz-actions">
+          <button type="button" id="submitQuizBtn" class="btn-primary">Valider mes réponses</button>
+          <button type="button" id="retryQuizBtn" class="btn-ghost">↺ Recommencer le quiz</button>
+        </div>
+
+        <div id="quizResultBox" class="quiz-result hidden"></div>
+
+        <div id="quizWhatsappBox" class="solution-box wa-mode" style="margin-top: 16px;"></div>
+      </section>
+
+      <!-- ÉTAPE 2B : EXERCICE D'APPLICATION & SIMULATEUR (à partir de la Partie III : Formules, Recherche, Analyse, Expert, Congo-Brazzaville) -->
+      <section id="practiceStage" class="card stage-card hidden">
+        <div class="stage-top-back">
+          <button type="button" class="btn-back-course" data-back="course">← Revenir au cours (et à l'audio)</button>
+          <span class="pill pill-practice">Atelier Pratique (Mobile &amp; PC)</span>
+        </div>
+
+        <div class="practice-header">
+          <div>
+            <h2 id="exerciseHeading">Exercice d'application</h2>
+          </div>
+          <div class="mode-badge">Clavier PC ou Clavier Tactile Mobile</div>
+        </div>
+
+        <div id="exerciseInstructions" class="exercise-box"></div>
+
+        <!-- Bac à sable Excel interactif -->
+        <div class="sandbox-wrapper">
+          <div class="sandbox-toolbar">
+            <div class="sandbox-title">Grille d'application Excel (Saisie directe au clavier PC ou via les touches ci-dessous)</div>
+            <div class="sandbox-actions">
+              <button type="button" id="copyForExcelBtn" class="btn-secondary" title="Copier le tableau pour le coller dans Microsoft Excel (Ctrl+V)">
+                📋 Copier pour Excel (PC)
+              </button>
+              <button type="button" id="resetGridBtn" class="btn-ghost" title="Réinitialiser la grille">
+                ↺ Réinitialiser
+              </button>
+            </div>
+          </div>
+
+          <!-- Barre de formule Excel -->
+          <div class="formula-bar-wrap">
+            <div id="activeCellRef" class="name-box">A1</div>
+            <div class="fx-label">fx</div>
+            <input type="text" id="formulaInput" class="formula-input" placeholder="Saisis au clavier ou touche un bouton ci-dessous (=SOMME(...))" autocomplete="off" spellcheck="false" />
+            <button type="button" id="applyFormulaBtn" class="btn-apply">Valider</button>
+          </div>
+
+          <!-- Clavier virtuel spécial formules Excel pour smartphone sans clavier -->
+          <div class="touch-keypad" aria-label="Clavier tactile de formules Excel">
+            <div class="keypad-label">Clavier tactile formules (spécial mobile sans clavier) :</div>
+            <div class="keypad-keys">
+              <button type="button" class="key-btn key-op" data-insert="=">=</button>
+              <button type="button" class="key-btn key-fn" data-insert="SOMME(">SOMME(</button>
+              <button type="button" class="key-btn key-fn" data-insert="SI(">SI(</button>
+              <button type="button" class="key-btn key-fn" data-insert="ET(">ET(</button>
+              <button type="button" class="key-btn key-fn" data-insert="NB.SI(">NB.SI(</button>
+              <button type="button" class="key-btn key-fn" data-insert="SOMME.SI.ENS(">SOMME.SI.ENS(</button>
+              <button type="button" class="key-btn key-fn" data-insert="RECHERCHEX(">RECHERCHEX(</button>
+              <button type="button" class="key-btn key-fn" data-insert="ARRONDI(">ARRONDI(</button>
+              <button type="button" class="key-btn" data-insert=";">;</button>
+              <button type="button" class="key-btn" data-insert=":">:</button>
+              <button type="button" class="key-btn" data-insert="$">$</button>
+              <button type="button" class="key-btn" data-insert="(">(</button>
+              <button type="button" class="key-btn" data-insert=")">)</button>
+              <button type="button" class="key-btn" data-insert='"'>"</button>
+              <button type="button" class="key-btn" data-insert="+">+</button>
+              <button type="button" class="key-btn" data-insert="-">-</button>
+              <button type="button" class="key-btn" data-insert="*">*</button>
+              <button type="button" class="key-btn" data-insert="/">/</button>
+              <button type="button" class="key-btn key-del" id="keypadBackspace">⌫</button>
+            </div>
+            <div class="keypad-tip">Sur PC : clique dans une cellule et tape directement au clavier (Entrée pour valider). Sur mobile : touche une cellule puis utilise les boutons ci-dessus.</div>
+          </div>
+
+          <!-- Grille du mini-tableur -->
+          <div class="grid-scroll">
+            <table id="excelGrid" class="excel-grid"></table>
+          </div>
+
+          <div class="check-bar">
+            <button type="button" id="checkAnswerBtn" class="btn-primary">Vérifier mon calcul</button>
+            <span id="checkFeedback" class="check-feedback"></span>
+          </div>
+        </div>
+
+        <!-- Bloc Corrigé via WhatsApp -->
+        <div id="solutionContainer" class="solution-box wa-mode"></div>
+      </section>
 
       <!-- Navigation bas de leçon -->
       <footer class="lesson-footer">
-        <button id="prevLessonBtn" class="nav-lesson-btn">← Leçon précédente</button>
-        <div class="footer-brand">MasterClass Formation Excel • Brazzaville • Contact : 05 044 71 63</div>
-        <button id="nextLessonBtn" class="nav-lesson-btn primary">Leçon suivante →</button>
+        <button type="button" id="prevLessonBtn" class="nav-lesson-btn">← Chapitre précédent</button>
+        <div class="footer-brand">MasterClass Formation Excel • Brazzaville • WhatsApp : 05 044 71 63</div>
+        <button type="button" id="nextLessonBtn" class="nav-lesson-btn primary">Chapitre suivant →</button>
       </footer>
     </main>
   </div>

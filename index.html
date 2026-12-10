@@ -7,6 +7,187 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- ÉCRAN D'INSCRIPTION / CONNEXION APPRENANT -->
+  <div id="authModal" class="auth-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-brand-row">
+        <span class="brand-badge">XLS</span>
+        <div>
+          <div class="auth-brand-name">MasterClass Excel</div>
+          <div class="auth-brand-sub">Brazzaville &amp; Pointe-Noire • Espace Apprenant</div>
+        </div>
+      </div>
+
+      <h2 id="authTitle">Enregistrement &amp; Accès à ta progression</h2>
+      <p class="auth-lead">Renseigne tes informations pour sauvegarder ton niveau, tes quiz et tes exercices d'application.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tabRegisterBtn" class="auth-tab active">Nouvel enregistrement</button>
+        <button type="button" id="tabLoginBtn" class="auth-tab">Déjà inscrit (Connexion)</button>
+      </div>
+
+      <!-- Formulaire d'enregistrement -->
+      <form id="registerForm" class="auth-form">
+        <div class="form-group">
+          <label for="regFullName">Nom et prénom *</label>
+          <input type="text" id="regFullName" placeholder="Ex. : Gédéon Ngouabi" required />
+        </div>
+
+        <div class="form-group">
+          <label for="regPhone">Numéro de téléphone *</label>
+          <input type="tel" id="regPhone" placeholder="Ex. : 05 044 71 63 ou +242 06..." required />
+        </div>
+
+        <div class="form-group">
+          <label for="regEmail">Adresse e-mail *</label>
+          <input type="email" id="regEmail" placeholder="Ex. : prenom.nom@exemple.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="regCity">Ville *</label>
+          <select id="regCity" required>
+            <option value="">-- Choisir ta ville --</option>
+            <option value="Brazzaville">Brazzaville</option>
+            <option value="Pointe-Noire">Pointe-Noire</option>
+          </select>
+        </div>
+
+        <div id="authError" class="auth-error hidden"></div>
+
+        <button type="submit" class="btn-primary auth-submit">Enregistrer et entrer dans la formation →</button>
+      </form>
+
+      <!-- Formulaire de connexion rapide pour un apprenant déjà enregistré -->
+      <form id="loginForm" class="auth-form hidden">
+        <div class="form-group">
+          <label for="loginIdentifier">Numéro de téléphone ou adresse e-mail *</label>
+          <input type="text" id="loginIdentifier" placeholder="Saisis ton téléphone ou ton e-mail" required />
+        </div>
+
+        <div id="loginError" class="auth-error hidden"></div>
+
+        <button type="submit" class="btn-primary auth-submit">Retrouver ma progression →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE ESPACE CRÉATEUR / FORMATEUR -->
+  <div id="creatorModal" class="auth-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="creatorModalTitle">
+    <div class="creator-card">
+      <div class="creator-top">
+        <div>
+          <div class="creator-badge">ESPACE CRÉATEUR • MASTERCLASS</div>
+          <h2 id="creatorModalTitle">Suivi des inscrits &amp; niveaux d'avancement</h2>
+        </div>
+        <button type="button" id="closeCreatorBtn" class="icon-btn-dark" aria-label="Fermer l'espace créateur">✕</button>
+      </div>
+
+      <!-- Verrouillage par code PIN créateur (par défaut : 2026) -->
+      <div id="creatorPinGate" class="creator-pin-box">
+        <p><strong>Accès réservé au créateur :</strong> saisis ton code PIN formateur pour consulter la liste des personnes enregistrées à Brazzaville et Pointe-Noire.</p>
+        <div class="pin-row">
+          <input type="password" id="creatorPinInput" placeholder="Code PIN créateur (défaut : 2026)" maxlength="12" />
+          <button type="button" id="unlockCreatorBtn" class="btn-primary">Déverrouiller</button>
+        </div>
+        <div id="creatorPinError" class="auth-error hidden">Code PIN incorrect. Réessaie.</div>
+        <div class="pin-hint">Astuce : tu peux changer ce code PIN dans <code>app.js</code> (variable <code>CREATOR_PIN</code>).</div>
+      </div>
+
+      <!-- Tableau de bord créateur une fois déverrouillé -->
+      <div id="creatorDashboard" class="hidden">
+        <div class="creator-kpis">
+          <div class="kpi-box">
+            <span class="kpi-label">Total inscrits</span>
+            <strong id="kpiTotalUsers" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Brazzaville</span>
+            <strong id="kpiBzvUsers" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Pointe-Noire</span>
+            <strong id="kpiPnrUsers" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Progression moyenne</span>
+            <strong id="kpiAvgProgress" class="kpi-value">0%</strong>
+          </div>
+        </div>
+
+        <div class="creator-toolbar">
+          <div class="creator-filters">
+            <input type="search" id="creatorSearchInput" placeholder="Filtrer par nom, téléphone, e-mail..." />
+            <select id="creatorCityFilter">
+              <option value="ALL">Toutes les villes</option>
+              <option value="Brazzaville">Brazzaville</option>
+              <option value="Pointe-Noire">Pointe-Noire</option>
+            </select>
+          </div>
+          <div class="creator-actions">
+            <button type="button" id="exportCsvBtn" class="btn-secondary">⬇ Exporter CSV / Excel</button>
+            <button type="button" id="lockCreatorBtn" class="btn-ghost">🔒 Verrouiller</button>
+          </div>
+        </div>
+
+        <div class="creator-table-wrap">
+          <table class="creator-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nom &amp; prénom</th>
+                <th>Téléphone</th>
+                <th>Adresse e-mail</th>
+                <th>Ville</th>
+                <th>Niveau / Progression</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="creatorTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="sync-config-card">
+          <div class="sync-config-header">
+            <div>
+              <strong>☁️ Synchronisation Cloud Multi-Appareils (Supabase)</strong>
+              <span id="cloudStatusBadge" class="cloud-badge offline">Mode local uniquement</span>
+            </div>
+            <button type="button" id="syncNowBtn" class="btn-secondary">↻ Actualiser la liste</button>
+          </div>
+          <p class="sync-config-desc">
+            Colle ici l'URL et la clé publique (<code>anon public</code>) de ton projet gratuit <strong>Supabase</strong> pour recevoir automatiquement sur ton tableau de bord les inscriptions et progressions des élèves depuis leurs propres téléphones et ordinateurs (Brazzaville &amp; Pointe-Noire).
+          </p>
+          <div class="sync-inputs-row">
+            <input type="url" id="supabaseUrlInput" placeholder="URL Supabase (ex. https://xyz.supabase.co)" />
+            <input type="text" id="supabaseKeyInput" placeholder="Clé anon public (eyJhbGci...)" />
+            <button type="button" id="saveCloudConfigBtn" class="btn-primary">Connecter</button>
+          </div>
+          <details class="sql-details">
+            <summary>Afficher le script SQL à copier-coller une seule fois dans Supabase</summary>
+            <pre class="sql-code-box">create table if not exists public.masterclass_students (
+  id text primary key,
+  full_name text not null,
+  phone text not null,
+  email text not null,
+  city text not null,
+  completed_ids jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  last_updated timestamptz not null default now()
+);
+
+alter table public.masterclass_students enable row level security;
+
+create policy "Lecture et ecriture publique MasterClass"
+on public.masterclass_students
+for all
+using (true)
+with check (true);</pre>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Barre supérieure -->
   <header class="topbar">
     <div class="topbar-left">
@@ -15,7 +196,7 @@
         <span class="brand-badge">XLS</span>
         <div>
           <span class="brand-title">MasterClass Excel</span>
-          <span class="brand-sub">Brazzaville • Cours Audio, Quiz &amp; Pratique</span>
+          <span class="brand-sub">Brazzaville &amp; Pointe-Noire • Cours Audio, Quiz &amp; Pratique</span>
         </div>
       </div>
     </div>
@@ -33,8 +214,14 @@
     </div>
 
     <div class="topbar-right">
+      <button type="button" id="openCreatorBtn" class="creator-nav-btn" title="Espace Créateur : voir les inscrits">
+        <span>👤 Espace Créateur</span>
+      </button>
+      <button type="button" id="userBadgeBtn" class="user-pill-btn" title="Changer de profil ou se déconnecter">
+        <span id="currentUserBadge">Profil</span>
+      </button>
       <a id="headerWhatsappBtn" class="wa-header-btn" href="https://wa.me/242050447163" target="_blank" rel="noopener">
-        <span>WhatsApp Formateur</span>
+        <span>WhatsApp</span>
       </a>
     </div>
   </header>
@@ -42,13 +229,14 @@
   <div class="app-shell">
     <!-- Panneau latéral des modules et leçons -->
     <aside id="sidebar" class="sidebar">
+      <div class="sidebar-user-card" id="sidebarUserCard"></div>
       <div class="sidebar-search">
         <input type="search" id="lessonSearch" placeholder="Rechercher un chapitre, une formule..." />
       </div>
       <div id="courseNav" class="course-nav"></div>
     </aside>
 
-    <!-- Zone principale pleine largeur (plus d'écran divisé en deux !) -->
+    <!-- Zone principale pleine largeur -->
     <main class="main-content">
       <div class="lesson-header">
         <div class="lesson-breadcrumb" id="lessonBreadcrumb">Partie I • Fondations</div>
@@ -74,7 +262,6 @@
 
       <!-- ÉTAPE 1 : COURS PLEINE LARGEUR + LECTEUR AUDIO -->
       <section id="courseStage" class="card stage-card">
-        <!-- Lecteur Audio du cours (Synthèse vocale française intégrée) -->
         <div class="audio-bar" aria-label="Option audio du cours">
           <div class="audio-info">
             <span class="audio-icon">🔊</span>
@@ -97,17 +284,15 @@
           </div>
         </div>
 
-        <!-- Contenu du cours -->
         <div id="lessonTheory" class="theory-body"></div>
 
-        <!-- Bouton "Suivant" en bas du cours pour passer au Quiz ou à la Pratique -->
         <div class="stage-cta-bar">
           <div class="stage-cta-hint" id="nextStageHint">Tu as terminé la lecture ou l'écoute ? Passe maintenant à l'étape suivante.</div>
           <button type="button" id="goToStep2Btn" class="btn-next-stage">Suivant : Passer au Quiz →</button>
         </div>
       </section>
 
-      <!-- ÉTAPE 2A : QUIZ INTERACTIF (pour Partie I & Partie II — Théorie & Découverte) -->
+      <!-- ÉTAPE 2A : QUIZ INTERACTIF (pour Partie I & Partie II) -->
       <section id="quizStage" class="card stage-card hidden">
         <div class="stage-top-back">
           <button type="button" class="btn-back-course" data-back="course">← Revenir au cours (et à l'audio)</button>
@@ -131,7 +316,7 @@
         <div id="quizWhatsappBox" class="solution-box wa-mode" style="margin-top: 16px;"></div>
       </section>
 
-      <!-- ÉTAPE 2B : EXERCICE D'APPLICATION & SIMULATEUR (à partir de la Partie III : Formules, Recherche, Analyse, Expert, Congo-Brazzaville) -->
+      <!-- ÉTAPE 2B : EXERCICE D'APPLICATION & SIMULATEUR (à partir de la Partie III) -->
       <section id="practiceStage" class="card stage-card hidden">
         <div class="stage-top-back">
           <button type="button" class="btn-back-course" data-back="course">← Revenir au cours (et à l'audio)</button>
@@ -147,7 +332,6 @@
 
         <div id="exerciseInstructions" class="exercise-box"></div>
 
-        <!-- Bac à sable Excel interactif -->
         <div class="sandbox-wrapper">
           <div class="sandbox-toolbar">
             <div class="sandbox-title">Grille d'application Excel (Saisie directe au clavier PC ou via les touches ci-dessous)</div>
@@ -161,7 +345,6 @@
             </div>
           </div>
 
-          <!-- Barre de formule Excel -->
           <div class="formula-bar-wrap">
             <div id="activeCellRef" class="name-box">A1</div>
             <div class="fx-label">fx</div>
@@ -169,7 +352,6 @@
             <button type="button" id="applyFormulaBtn" class="btn-apply">Valider</button>
           </div>
 
-          <!-- Clavier virtuel spécial formules Excel pour smartphone sans clavier -->
           <div class="touch-keypad" aria-label="Clavier tactile de formules Excel">
             <div class="keypad-label">Clavier tactile formules (spécial mobile sans clavier) :</div>
             <div class="keypad-keys">
@@ -196,7 +378,6 @@
             <div class="keypad-tip">Sur PC : clique dans une cellule et tape directement au clavier (Entrée pour valider). Sur mobile : touche une cellule puis utilise les boutons ci-dessus.</div>
           </div>
 
-          <!-- Grille du mini-tableur -->
           <div class="grid-scroll">
             <table id="excelGrid" class="excel-grid"></table>
           </div>
@@ -207,14 +388,12 @@
           </div>
         </div>
 
-        <!-- Bloc Corrigé via WhatsApp -->
         <div id="solutionContainer" class="solution-box wa-mode"></div>
       </section>
 
-      <!-- Navigation bas de leçon -->
       <footer class="lesson-footer">
         <button type="button" id="prevLessonBtn" class="nav-lesson-btn">← Chapitre précédent</button>
-        <div class="footer-brand">MasterClass Formation Excel • Brazzaville • WhatsApp : 05 044 71 63</div>
+        <div class="footer-brand">MasterClass Formation Excel • Brazzaville &amp; Pointe-Noire • WhatsApp : 05 044 71 63</div>
         <button type="button" id="nextLessonBtn" class="nav-lesson-btn primary">Chapitre suivant →</button>
       </footer>
     </main>

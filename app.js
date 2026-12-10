@@ -1,13 +1,69 @@
 (function () {
-  const STORAGE_KEY = "masterclass_excel_cg_progress_v2";
-  let completedIds = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  const USERS_KEY = "masterclass_excel_cg_users_v4";
+  const ACTIVE_USER_KEY = "masterclass_excel_cg_active_user_v4";
+  const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v4";
+  const CREATOR_PIN = "2026"; // Code PIN de l'espace Créateur / Formateur
+
+  // Tu peux aussi coller tes clés Supabase directement ici en dur pour qu'elles soient actives automatiquement pour tous les visiteurs :
+  const DEFAULT_SUPABASE_URL = "";
+  const DEFAULT_SUPABASE_ANON_KEY = "";
+
+  function getCloudConfig() {
+    const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "{}");
+    return {
+      url: (saved.url || DEFAULT_SUPABASE_URL || "").trim().replace(/\/+$/, ""),
+      key: (saved.key || DEFAULT_SUPABASE_ANON_KEY || "").trim()
+    };
+  }
+
+  function isCloudEnabled() {
+    const cfg = getCloudConfig();
+    return Boolean(cfg.url && cfg.key);
+  }
+
+  let users = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+  let activeUserId = localStorage.getItem(ACTIVE_USER_KEY) || null;
+  let creatorUnlocked = false;
+
   let currentLessonId = 1;
-  let currentStage = "course"; // "course" | "eval"
+  let currentStage = "course";
   let gridState = [];
   let formulaMap = {};
   let selectedCell = { r: 1, c: 1 };
 
-  // Éléments DOM principaux
+  // Éléments Auth
+  const authModal = document.getElementById("authModal");
+  const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+  const tabLoginBtn = document.getElementById("tabLoginBtn");
+  const registerForm = document.getElementById("registerForm");
+  const loginForm = document.getElementById("loginForm");
+  const authError = document.getElementById("authError");
+  const loginError = document.getElementById("loginError");
+  const currentUserBadge = document.getElementById("currentUserBadge");
+  const userBadgeBtn = document.getElementById("userBadgeBtn");
+  const sidebarUserCard = document.getElementById("sidebarUserCard");
+
+  // Éléments Espace Créateur & Cloud
+  const openCreatorBtn = document.getElementById("openCreatorBtn");
+  const creatorModal = document.getElementById("creatorModal");
+  const closeCreatorBtn = document.getElementById("closeCreatorBtn");
+  const creatorPinGate = document.getElementById("creatorPinGate");
+  const creatorPinInput = document.getElementById("creatorPinInput");
+  const unlockCreatorBtn = document.getElementById("unlockCreatorBtn");
+  const creatorPinError = document.getElementById("creatorPinError");
+  const creatorDashboard = document.getElementById("creatorDashboard");
+  const lockCreatorBtn = document.getElementById("lockCreatorBtn");
+  const creatorSearchInput = document.getElementById("creatorSearchInput");
+  const creatorCityFilter = document.getElementById("creatorCityFilter");
+  const creatorTableBody = document.getElementById("creatorTableBody");
+  const exportCsvBtn = document.getElementById("exportCsvBtn");
+  const supabaseUrlInput = document.getElementById("supabaseUrlInput");
+  const supabaseKeyInput = document.getElementById("supabaseKeyInput");
+  const saveCloudConfigBtn = document.getElementById("saveCloudConfigBtn");
+  const syncNowBtn = document.getElementById("syncNowBtn");
+  const cloudStatusBadge = document.getElementById("cloudStatusBadge");
+
+  // Éléments Cours & Simulateur
   const sidebar = document.getElementById("sidebar");
   const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
   const lessonSearch = document.getElementById("lessonSearch");
@@ -19,7 +75,6 @@
   const lessonTheory = document.getElementById("lessonTheory");
   const markCompleteBtn = document.getElementById("markCompleteBtn");
 
-  // Étapes pleine largeur
   const stepCourseBtn = document.getElementById("stepCourseBtn");
   const stepEvalBtn = document.getElementById("stepEvalBtn");
   const stepEvalLabel = document.getElementById("stepEvalLabel");
@@ -29,7 +84,6 @@
   const goToStep2Btn = document.getElementById("goToStep2Btn");
   const nextStageHint = document.getElementById("nextStageHint");
 
-  // Audio (Web Speech API - synthèse vocale française)
   const audioPlayPauseBtn = document.getElementById("audioPlayPauseBtn");
   const audioStopBtn = document.getElementById("audioStopBtn");
   const audioStatus = document.getElementById("audioStatus");
@@ -37,7 +91,6 @@
   let isSpeaking = false;
   let isPaused = false;
 
-  // Quiz
   const quizBadgeCount = document.getElementById("quizBadgeCount");
   const quizHeading = document.getElementById("quizHeading");
   const quizQuestionsContainer = document.getElementById("quizQuestionsContainer");
@@ -46,7 +99,6 @@
   const quizResultBox = document.getElementById("quizResultBox");
   const quizWhatsappBox = document.getElementById("quizWhatsappBox");
 
-  // Pratique
   const exerciseInstructions = document.getElementById("exerciseInstructions");
   const solutionContainer = document.getElementById("solutionContainer");
   const excelGrid = document.getElementById("excelGrid");
@@ -58,7 +110,6 @@
   const copyForExcelBtn = document.getElementById("copyForExcelBtn");
   const resetGridBtn = document.getElementById("resetGridBtn");
 
-  // Progression & Navigation
   const progressLabel = document.getElementById("progressLabel");
   const progressPercent = document.getElementById("progressPercent");
   const progressFill = document.getElementById("progressFill");
@@ -72,6 +123,424 @@
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
   }
+
+  function saveUsers() {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
+  /* ==================== SYNCHRONISATION SUPABASE ==================== */
+  async function pushUserToCloud(user) {
+    if (!isCloudEnabled() || !user) return;
+    const cfg = getCloudConfig();
+    try {
+      await fetch(`${cfg.url}/rest/v1/masterclass_students`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": cfg.key,
+          "Authorization": `Bearer ${cfg.key}`,
+          "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({
+          id: user.id,
+          full_name: user.fullName,
+          phone: user.phone,
+          email: user.email,
+          city: user.city,
+          completed_ids: user.completedIds || [],
+          created_at: user.createdAt || new Date().toISOString(),
+          last_updated: user.lastUpdated || new Date().toISOString()
+        })
+      });
+    } catch (err) {
+      console.warn("Erreur synchronisation cloud (push):", err);
+    }
+  }
+
+  async function pullAllUsersFromCloud() {
+    if (!isCloudEnabled()) return false;
+    const cfg = getCloudConfig();
+    try {
+      const resp = await fetch(`${cfg.url}/rest/v1/masterclass_students?select=*&order=created_at.desc`, {
+        headers: {
+          "apikey": cfg.key,
+          "Authorization": `Bearer ${cfg.key}`
+        }
+      });
+      if (!resp.ok) return false;
+      const remoteRows = await resp.json();
+      if (!Array.isArray(remoteRows)) return false;
+
+      const byKey = new Map();
+      users.forEach(u => {
+        const k = (u.phone || "").replace(/\s+/g, "") || u.email;
+        byKey.set(k, u);
+      });
+
+      remoteRows.forEach(r => {
+        const k = (r.phone || "").replace(/\s+/g, "") || r.email;
+        const mapped = {
+          id: r.id,
+          fullName: r.full_name,
+          phone: r.phone,
+          email: r.email,
+          city: r.city,
+          completedIds: Array.isArray(r.completed_ids) ? r.completed_ids : [],
+          createdAt: r.created_at,
+          lastUpdated: r.last_updated
+        };
+        const existing = byKey.get(k);
+        if (!existing || new Date(mapped.lastUpdated) >= new Date(existing.lastUpdated || 0)) {
+          byKey.set(k, mapped);
+        }
+      });
+
+      users = Array.from(byKey.values());
+      saveUsers();
+      return true;
+    } catch (err) {
+      console.warn("Erreur synchronisation cloud (pull):", err);
+      return false;
+    }
+  }
+
+  function updateCloudStatusUI() {
+    const cfg = getCloudConfig();
+    if (supabaseUrlInput) supabaseUrlInput.value = cfg.url;
+    if (supabaseKeyInput) supabaseKeyInput.value = cfg.key;
+    if (!cloudStatusBadge) return;
+    if (isCloudEnabled()) {
+      cloudStatusBadge.textContent = "Connecté (Multi-appareils actif)";
+      cloudStatusBadge.className = "cloud-badge online";
+    } else {
+      cloudStatusBadge.textContent = "Mode local uniquement";
+      cloudStatusBadge.className = "cloud-badge offline";
+    }
+  }
+
+  function getActiveUser() {
+    return users.find(u => u.id === activeUserId) || null;
+  }
+
+  function getCompletedIds() {
+    const u = getActiveUser();
+    return u ? (u.completedIds || []) : [];
+  }
+
+  function markLessonCompleted(lessonId) {
+    const u = getActiveUser();
+    if (!u) return;
+    u.completedIds = u.completedIds || [];
+    if (!u.completedIds.includes(lessonId)) {
+      u.completedIds.push(lessonId);
+      u.lastUpdated = new Date().toISOString();
+      saveUsers();
+      pushUserToCloud(u);
+    }
+  }
+
+  function toggleLessonCompleted(lessonId) {
+    const u = getActiveUser();
+    if (!u) return false;
+    u.completedIds = u.completedIds || [];
+    if (u.completedIds.includes(lessonId)) {
+      u.completedIds = u.completedIds.filter(id => id !== lessonId);
+    } else {
+      u.completedIds.push(lessonId);
+      showToast("Progression enregistrée pour " + u.fullName + " !");
+    }
+    u.lastUpdated = new Date().toISOString();
+    saveUsers();
+    pushUserToCloud(u);
+    return u.completedIds.includes(lessonId);
+  }
+
+  function computeLevelLabel(completedCount, total) {
+    if (completedCount === 0) return "Débutant (0/" + total + ")";
+    if (completedCount <= 8) return "Fondations (" + completedCount + "/" + total + ")";
+    if (completedCount <= 17) return "Intermédiaire (" + completedCount + "/" + total + ")";
+    return "Avancé / Expert (" + completedCount + "/" + total + ")";
+  }
+
+  function updateUserHeaderUI() {
+    const u = getActiveUser();
+    if (!u) {
+      currentUserBadge.textContent = "S'enregistrer";
+      sidebarUserCard.innerHTML = "<strong>Non connecté</strong> • Enregistre-toi pour sauvegarder ta progression.";
+      return;
+    }
+    const done = (u.completedIds || []).length;
+    currentUserBadge.textContent = `${u.fullName.split(" ")[0]} (${u.city})`;
+    sidebarUserCard.innerHTML = `
+      <div><strong>${u.fullName}</strong> • <span style="color:#0f4c81;font-weight:700;">${u.city}</span></div>
+      <div style="color:#5a6b63;margin-top:2px;">Tél : ${u.phone} • ${computeLevelLabel(done, LESSONS.length)}</div>
+    `;
+  }
+
+  function openAuthModal(defaultTab = "register") {
+    authModal.classList.remove("hidden");
+    if (defaultTab === "login") {
+      tabLoginBtn.click();
+    } else {
+      tabRegisterBtn.click();
+    }
+  }
+
+  tabRegisterBtn.addEventListener("click", () => {
+    tabRegisterBtn.classList.add("active");
+    tabLoginBtn.classList.remove("active");
+    registerForm.classList.remove("hidden");
+    loginForm.classList.add("hidden");
+    authError.classList.add("hidden");
+  });
+
+  tabLoginBtn.addEventListener("click", () => {
+    tabLoginBtn.classList.add("active");
+    tabRegisterBtn.classList.remove("active");
+    loginForm.classList.remove("hidden");
+    registerForm.classList.add("hidden");
+    loginError.classList.add("hidden");
+  });
+
+  registerForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fullName = document.getElementById("regFullName").value.trim();
+    const phone = document.getElementById("regPhone").value.trim();
+    const email = document.getElementById("regEmail").value.trim().toLowerCase();
+    const city = document.getElementById("regCity").value;
+
+    if (!fullName || !phone || !email || !city) {
+      authError.textContent = "Merci de remplir tous les champs obligatoires (nom et prénom, téléphone, e-mail, ville).";
+      authError.classList.remove("hidden");
+      return;
+    }
+
+    if (isCloudEnabled()) {
+      await pullAllUsersFromCloud();
+    }
+
+    const cleanPhone = phone.replace(/\s+/g, "");
+    let existing = users.find(u => u.phone.replace(/\s+/g, "") === cleanPhone || u.email === email);
+
+    let targetUser;
+    if (existing) {
+      existing.fullName = fullName;
+      existing.phone = phone;
+      existing.email = email;
+      existing.city = city;
+      existing.lastUpdated = new Date().toISOString();
+      activeUserId = existing.id;
+      targetUser = existing;
+    } else {
+      targetUser = {
+        id: "usr_" + Date.now(),
+        fullName,
+        phone,
+        email,
+        city,
+        completedIds: [],
+        createdAt: new Date().toISOString(),
+        lastUpdated: new Date().toISOString()
+      };
+      users.push(targetUser);
+      activeUserId = targetUser.id;
+    }
+
+    saveUsers();
+    localStorage.setItem(ACTIVE_USER_KEY, activeUserId);
+    pushUserToCloud(targetUser);
+
+    authError.classList.add("hidden");
+    authModal.classList.add("hidden");
+    updateUserHeaderUI();
+    loadLesson(currentLessonId);
+    showToast("Bienvenue " + fullName + " (" + city + ") !");
+  });
+
+  loginForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (isCloudEnabled()) {
+      await pullAllUsersFromCloud();
+    }
+    const ident = document.getElementById("loginIdentifier").value.trim().toLowerCase();
+    const cleanIdent = ident.replace(/\s+/g, "");
+    const found = users.find(
+      u => u.email === ident || u.phone.replace(/\s+/g, "").toLowerCase() === cleanIdent
+    );
+
+    if (!found) {
+      loginError.textContent = "Aucun profil trouvé avec ce numéro ou cet e-mail. Clique sur « Nouvel enregistrement ».";
+      loginError.classList.remove("hidden");
+      return;
+    }
+
+    activeUserId = found.id;
+    localStorage.setItem(ACTIVE_USER_KEY, activeUserId);
+    loginError.classList.add("hidden");
+    authModal.classList.add("hidden");
+    updateUserHeaderUI();
+    loadLesson(currentLessonId);
+    showToast("Ravi de te revoir, " + found.fullName + " !");
+  });
+
+  userBadgeBtn.addEventListener("click", () => {
+    openAuthModal(getActiveUser() ? "login" : "register");
+  });
+
+  /* ==================== ESPACE CRÉATEUR / FORMATEUR ==================== */
+  function renderCreatorDashboard() {
+    updateCloudStatusUI();
+    const total = users.length;
+    const bzv = users.filter(u => u.city === "Brazzaville").length;
+    const pnr = users.filter(u => u.city === "Pointe-Noire").length;
+
+    const avgPct = total
+      ? Math.round(
+          users.reduce((acc, u) => acc + (((u.completedIds || []).length / LESSONS.length) * 100), 0) / total
+        )
+      : 0;
+
+    document.getElementById("kpiTotalUsers").textContent = String(total);
+    document.getElementById("kpiBzvUsers").textContent = String(bzv);
+    document.getElementById("kpiPnrUsers").textContent = String(pnr);
+    document.getElementById("kpiAvgProgress").textContent = `${avgPct}%`;
+
+    const q = (creatorSearchInput.value || "").trim().toLowerCase();
+    const cityVal = creatorCityFilter.value;
+
+    const filtered = users.filter(u => {
+      const matchCity = cityVal === "ALL" || u.city === cityVal;
+      const hay = `${u.fullName} ${u.phone} ${u.email} ${u.city}`.toLowerCase();
+      const matchSearch = !q || hay.includes(q);
+      return matchCity && matchSearch;
+    });
+
+    creatorTableBody.innerHTML = "";
+    if (!filtered.length) {
+      creatorTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#5a6b63;padding:16px;">Aucun inscrit trouvé pour ce filtre.</td></tr>`;
+      return;
+    }
+
+    filtered.forEach((u, idx) => {
+      const done = (u.completedIds || []).length;
+      const pct = Math.round((done / LESSONS.length) * 100);
+      const waDigits = (u.phone || "").replace(/\D/g, "");
+      const waTarget = waDigits.startsWith("242") ? waDigits : ("242" + waDigits);
+      const waMsg = encodeURIComponent(`Bonjour ${u.fullName}, c'est le formateur MasterClass Excel. Tu es actuellement à ${pct}% (${done}/${LESSONS.length} leçons). Comment avance ta formation ?`);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td><strong>${u.fullName}</strong></td>
+        <td>${u.phone}</td>
+        <td>${u.email}</td>
+        <td>${u.city}</td>
+        <td>${done}/${LESSONS.length} (${pct}%) • ${computeLevelLabel(done, LESSONS.length)}</td>
+        <td><a class="wa-mini-link" href="https://wa.me/${waTarget}?text=${waMsg}" target="_blank" rel="noopener">WhatsApp</a></td>
+      `;
+      creatorTableBody.appendChild(tr);
+    });
+  }
+
+  async function openCreatorModal() {
+    creatorModal.classList.remove("hidden");
+    if (creatorUnlocked) {
+      creatorPinGate.classList.add("hidden");
+      creatorDashboard.classList.remove("hidden");
+      if (isCloudEnabled()) {
+        await pullAllUsersFromCloud();
+      }
+      renderCreatorDashboard();
+    } else {
+      creatorPinGate.classList.remove("hidden");
+      creatorDashboard.classList.add("hidden");
+      creatorPinInput.value = "";
+      creatorPinError.classList.add("hidden");
+    }
+  }
+
+  openCreatorBtn.addEventListener("click", openCreatorModal);
+  closeCreatorBtn.addEventListener("click", () => creatorModal.classList.add("hidden"));
+
+  unlockCreatorBtn.addEventListener("click", async () => {
+    if (creatorPinInput.value.trim() === CREATOR_PIN) {
+      creatorUnlocked = true;
+      creatorPinError.classList.add("hidden");
+      creatorPinGate.classList.add("hidden");
+      creatorDashboard.classList.remove("hidden");
+      if (isCloudEnabled()) {
+        await pullAllUsersFromCloud();
+      }
+      renderCreatorDashboard();
+    } else {
+      creatorPinError.classList.remove("hidden");
+    }
+  });
+
+  saveCloudConfigBtn.addEventListener("click", async () => {
+    const url = supabaseUrlInput.value.trim().replace(/\/+$/, "");
+    const key = supabaseKeyInput.value.trim();
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url, key }));
+    updateCloudStatusUI();
+    if (url && key) {
+      for (const u of users) {
+        await pushUserToCloud(u);
+      }
+      const ok = await pullAllUsersFromCloud();
+      renderCreatorDashboard();
+      showToast(ok ? "Connexion Supabase réussie et données synchronisées !" : "Clés enregistrées. Vérifie que la table SQL est créée.");
+    } else {
+      showToast("Synchronisation cloud désactivée (mode local).");
+    }
+  });
+
+  syncNowBtn.addEventListener("click", async () => {
+    if (!isCloudEnabled()) {
+      showToast("Renseigne d'abord l'URL et la clé Supabase ci-dessous.");
+      return;
+    }
+    const ok = await pullAllUsersFromCloud();
+    renderCreatorDashboard();
+    showToast(ok ? "Liste mise à jour depuis le cloud !" : "Impossible de joindre Supabase.");
+  });
+
+  lockCreatorBtn.addEventListener("click", () => {
+    creatorUnlocked = false;
+    creatorDashboard.classList.add("hidden");
+    creatorPinGate.classList.remove("hidden");
+    creatorPinInput.value = "";
+  });
+
+  creatorSearchInput.addEventListener("input", renderCreatorDashboard);
+  creatorCityFilter.addEventListener("change", renderCreatorDashboard);
+
+  exportCsvBtn.addEventListener("click", () => {
+    const rows = [
+      ["Nom et prenom", "Telephone", "Email", "Ville", "Lecons validees", "Pourcentage", "Niveau"]
+    ];
+    users.forEach(u => {
+      const done = (u.completedIds || []).length;
+      const pct = Math.round((done / LESSONS.length) * 100);
+      rows.push([
+        u.fullName,
+        u.phone,
+        u.email,
+        u.city,
+        `${done}/${LESSONS.length}`,
+        `${pct}%`,
+        computeLevelLabel(done, LESSONS.length)
+      ]);
+    });
+    const csvContent = "\uFEFF" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "MasterClass_Excel_Inscrits.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Export CSV téléchargé !");
+  });
 
   /* ==================== GESTION AUDIO DU COURS ==================== */
   function stopAudio() {
@@ -89,7 +558,6 @@
     const title = lessonTitle.textContent;
     const temp = document.createElement("div");
     temp.innerHTML = lessonTheory.innerHTML;
-    // Nettoyer les symboles techniques pour une lecture fluide
     const cleanText = temp.textContent
       .replace(/\|/g, ", ")
       .replace(/\s+/g, " ")
@@ -102,7 +570,6 @@
       showToast("La lecture vocale n'est pas prise en charge sur ce navigateur.");
       return;
     }
-
     if (isSpeaking && !isPaused) {
       window.speechSynthesis.pause();
       isPaused = true;
@@ -110,7 +577,6 @@
       audioStatus.textContent = "Lecture en pause";
       return;
     }
-
     if (isSpeaking && isPaused) {
       window.speechSynthesis.resume();
       isPaused = false;
@@ -118,13 +584,10 @@
       audioStatus.textContent = "Lecture audio en cours...";
       return;
     }
-
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(getLessonPlainTextForAudio());
     utterance.lang = "fr-FR";
     utterance.rate = parseFloat(audioRateSelect.value) || 1;
-
-    // Sélectionner une voix française si disponible
     const voices = window.speechSynthesis.getVoices();
     const frVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
     if (frVoice) utterance.voice = frVoice;
@@ -136,16 +599,11 @@
       audioStopBtn.disabled = false;
       audioStatus.textContent = "Lecture audio en cours...";
     };
-
     utterance.onend = () => {
       stopAudio();
       audioStatus.textContent = "Lecture terminée. Cliquez sur Suivant en bas pour continuer !";
     };
-
-    utterance.onerror = () => {
-      stopAudio();
-    };
-
+    utterance.onerror = () => stopAudio();
     window.speechSynthesis.speak(utterance);
   }
 
@@ -158,11 +616,10 @@
     }
   });
 
-  /* ==================== GESTION DES ÉTAPES (COURS -> QUIZ / PRATIQUE) ==================== */
+  /* ==================== GESTION DES ÉTAPES ==================== */
   function setStage(stage) {
     currentStage = stage;
     const lesson = LESSONS.find(l => l.id === currentLessonId);
-
     stepCourseBtn.classList.toggle("active", stage === "course");
     stepEvalBtn.classList.toggle("active", stage === "eval");
 
@@ -192,7 +649,7 @@
     btn.addEventListener("click", () => setStage("course"));
   });
 
-  /* ==================== QUIZ INTERACTIF (PARTIES I & II) ==================== */
+  /* ==================== QUIZ INTERACTIF ==================== */
   function renderQuiz(lesson) {
     const questions = lesson.quizzes || [];
     quizBadgeCount.textContent = `Quiz de validation (${questions.length} question${questions.length > 1 ? "s" : ""})`;
@@ -262,15 +719,13 @@
     quizResultBox.classList.remove("hidden", "pass");
     if (pct >= 70) {
       quizResultBox.classList.add("pass");
-      quizResultBox.textContent = `Score : ${score} / ${questions.length} (${pct} %) — Bravo, chapitre validé ! Tu peux passer au chapitre suivant.`;
-      if (!completedIds.includes(lesson.id)) {
-        completedIds.push(lesson.id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(completedIds));
-        updateProgressUI();
-        renderSidebar(lessonSearch.value);
-        markCompleteBtn.textContent = "✓ Leçon terminée";
-        markCompleteBtn.classList.add("done");
-      }
+      quizResultBox.textContent = `Score : ${score} / ${questions.length} (${pct} %) — Bravo, chapitre validé ! Progression enregistrée sur ton profil.`;
+      markLessonCompleted(lesson.id);
+      updateProgressUI();
+      updateUserHeaderUI();
+      renderSidebar(lessonSearch.value);
+      markCompleteBtn.textContent = "✓ Leçon terminée";
+      markCompleteBtn.classList.add("done");
     } else {
       quizResultBox.textContent = `Score : ${score} / ${questions.length} (${pct} %) — Relis ou réécoute le cours puis réessaie le quiz pour valider le chapitre.`;
     }
@@ -281,7 +736,7 @@
     renderQuiz(lesson);
   });
 
-  /* ==================== TABLEUR INTERACTIF (PARTIES III À VII) ==================== */
+  /* ==================== TABLEUR INTERACTIF ==================== */
   function colIndexToLetter(idx) {
     let s = "";
     let n = idx + 1;
@@ -546,7 +1001,6 @@
     renderGrid(lesson);
   }
 
-  // Double-clic (ou saisie directe au clavier PC) dans une cellule de la grille
   function startInlineCellEdit(td, r, c) {
     if (r === 0) return;
     const ref = coordsToCellName(r, c);
@@ -651,7 +1105,6 @@
     setCellRawValue(selectedCell.r, selectedCell.c, formulaInput.value);
   }
 
-  // Saisie directe au clavier PC dès qu'une cellule de la grille est sélectionnée
   document.addEventListener("keydown", e => {
     if (currentStage !== "eval") return;
     const lesson = LESSONS.find(l => l.id === currentLessonId);
@@ -677,10 +1130,11 @@
     }
   });
 
-  /* ==================== MENU LATÉRAL & CHARGEMENT DES LEÇONS ==================== */
+  /* ==================== MENU LATÉRAL & CHARGEMENT ==================== */
   function renderSidebar(filterText = "") {
     courseNav.innerHTML = "";
     const query = filterText.trim().toLowerCase();
+    const completedIds = getCompletedIds();
     const groups = {};
 
     LESSONS.forEach(lesson => {
@@ -726,7 +1180,7 @@
 
   function updateProgressUI() {
     const total = LESSONS.length;
-    const done = completedIds.length;
+    const done = getCompletedIds().length;
     const pct = Math.round((done / total) * 100);
     progressLabel.textContent = `Progression : ${done} / ${total} leçons`;
     progressPercent.textContent = `${pct}%`;
@@ -734,7 +1188,9 @@
   }
 
   function buildWhatsAppLink(lesson) {
-    const message = `Bonjour MasterClass, j'ai terminé la leçon "${lesson.title}" sur votre plateforme en ligne et j'aimerais recevoir le corrigé détaillé (ou faire vérifier mon exercice).`;
+    const u = getActiveUser();
+    const userInfo = u ? ` (${u.fullName} — ${u.city}, Tél : ${u.phone})` : "";
+    const message = `Bonjour MasterClass${userInfo}, je travaille sur la leçon "${lesson.title}" et j'aimerais recevoir le corrigé ou faire vérifier mon travail.`;
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
   }
 
@@ -761,7 +1217,6 @@
 
     lessonTheory.innerHTML = lesson.theoryHtml + shortcutsHtml;
 
-    // Adapter l'étape 2 selon le type de chapitre : Quiz (Parties I & II) vs Pratique (Parties III à VII)
     if (lesson.mode === "quiz") {
       stepEvalLabel.textContent = `Quiz de validation (${lesson.quizzes.length} questions)`;
       nextStageHint.textContent = "Cours terminé ? Passe au quiz pour vérifier que tu as bien retenu l'essentiel.";
@@ -788,24 +1243,22 @@
         <a class="wa-cta-btn" href="${waUrl}" target="_blank" rel="noopener">
           💬 Demander le corrigé sur WhatsApp (${DISPLAY_PHONE})
         </a>
-        <span class="wa-phone-note">Le message indique automatiquement le chapitre en cours.</span>
+        <span class="wa-phone-note">Le message indique automatiquement ton profil et le chapitre en cours.</span>
       `;
     }
 
-    const isDone = completedIds.includes(lesson.id);
+    const isDone = getCompletedIds().includes(lesson.id);
     markCompleteBtn.textContent = isDone ? "✓ Leçon terminée" : "✓ Marquer comme terminée";
     markCompleteBtn.classList.toggle("done", isDone);
 
     prevLessonBtn.disabled = lesson.id === 1;
     nextLessonBtn.disabled = lesson.id === LESSONS.length;
 
-    // Toujours commencer par afficher le cours en pleine largeur
     setStage("course");
     renderSidebar(lessonSearch.value);
     updateProgressUI();
   }
 
-  // Événements généraux
   toggleSidebarBtn.addEventListener("click", () => {
     sidebar.classList.toggle("collapsed");
   });
@@ -847,16 +1300,14 @@
       : String(actual).trim().toLowerCase() === String(expected).trim().toLowerCase();
 
     if (isMatch) {
-      checkFeedback.textContent = `Bravo ! Résultat exact en ${lesson.targetCell} (${formatDisplayValue(actual)}).`;
+      checkFeedback.textContent = `Bravo ! Résultat exact en ${lesson.targetCell} (${formatDisplayValue(actual)}). Progression enregistrée !`;
       checkFeedback.className = "check-feedback ok";
-      if (!completedIds.includes(lesson.id)) {
-        completedIds.push(lesson.id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(completedIds));
-        updateProgressUI();
-        renderSidebar(lessonSearch.value);
-        markCompleteBtn.textContent = "✓ Leçon terminée";
-        markCompleteBtn.classList.add("done");
-      }
+      markLessonCompleted(lesson.id);
+      updateProgressUI();
+      updateUserHeaderUI();
+      renderSidebar(lessonSearch.value);
+      markCompleteBtn.textContent = "✓ Leçon terminée";
+      markCompleteBtn.classList.add("done");
     } else {
       checkFeedback.textContent = `Pas encore : ${lesson.targetCell} affiche "${formatDisplayValue(actual)}". Vérifie ta formule ou demande le corrigé sur WhatsApp.`;
       checkFeedback.className = "check-feedback err";
@@ -883,18 +1334,16 @@
   });
 
   markCompleteBtn.addEventListener("click", () => {
-    if (completedIds.includes(currentLessonId)) {
-      completedIds = completedIds.filter(x => x !== currentLessonId);
-    } else {
-      completedIds.push(currentLessonId);
-      showToast("Progression enregistrée !");
+    if (!getActiveUser()) {
+      openAuthModal("register");
+      return;
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(completedIds));
-    const isDone = completedIds.includes(currentLessonId);
+    const isDone = toggleLessonCompleted(currentLessonId);
     markCompleteBtn.textContent = isDone ? "✓ Leçon terminée" : "✓ Marquer comme terminée";
     markCompleteBtn.classList.toggle("done", isDone);
     renderSidebar(lessonSearch.value);
     updateProgressUI();
+    updateUserHeaderUI();
   });
 
   prevLessonBtn.addEventListener("click", () => {
@@ -908,5 +1357,17 @@
   if (window.innerWidth <= 980) {
     sidebar.classList.add("collapsed");
   }
+
+  updateCloudStatusUI();
+  updateUserHeaderUI();
   loadLesson(1);
+  if (!getActiveUser()) {
+    openAuthModal("register");
+  } else if (isCloudEnabled()) {
+    pullAllUsersFromCloud().then(() => {
+      updateUserHeaderUI();
+      updateProgressUI();
+      renderSidebar(lessonSearch.value);
+    });
+  }
 })();

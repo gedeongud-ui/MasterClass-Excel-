@@ -1,7 +1,7 @@
 (function () {
-  const USERS_KEY = "masterclass_excel_cg_users_v5";
-  const ACTIVE_USER_KEY = "masterclass_excel_cg_active_user_v5";
-  const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v5";
+  const USERS_KEY = "masterclass_excel_cg_users_v6";
+  const ACTIVE_USER_KEY = "masterclass_excel_cg_active_user_v6";
+  const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v6";
   const CREATOR_PIN = "2026"; // Code PIN de l'espace Créateur / Formateur
 
   // Tu peux aussi coller tes clés Supabase directement ici en dur pour qu'elles soient actives automatiquement pour tous les visiteurs :
@@ -1284,6 +1284,45 @@
     });
   }
 
+
+  const claimCertTopBtn = document.getElementById("claimCertTopBtn");
+  const certModal = document.getElementById("certModal");
+  const closeCertBtn = document.getElementById("closeCertBtn");
+  const certSummaryBox = document.getElementById("certSummaryBox");
+  const certWhatsappSendBtn = document.getElementById("certWhatsappSendBtn");
+
+  function openCertificateModal() {
+    const done = getCompletedIds().length;
+    if (done < LESSONS.length) {
+      showToast(`Complète les ${LESSONS.length} leçons (${done}/${LESSONS.length}) pour déclarer ton certificat.`);
+      return;
+    }
+    const u = getActiveUser();
+    const nom = u ? u.fullName : "Apprenant MasterClass";
+    const tel = u ? u.phone : "Non renseigné";
+    const email = u ? u.email : "Non renseigné";
+    const ville = u ? u.city : "Non renseignée";
+
+    certSummaryBox.innerHTML = `
+      <p><strong>Apprenant :</strong> ${nom}</p>
+      <p><strong>Téléphone :</strong> ${tel}</p>
+      <p><strong>E-mail :</strong> ${email}</p>
+      <p><strong>Ville :</strong> ${ville}</p>
+      <p><strong>Validation :</strong> ${done} / ${LESSONS.length} leçons (100 % — Tous les quiz et exercices validés)</p>
+    `;
+
+    const msg = `Bonjour MasterClass (Code Admin), je déclare la fin de ma formation Excel (${done}/${LESSONS.length} leçons, 100 % validées). Voici mes informations : Nom & Prénom : ${nom} | Téléphone : ${tel} | E-mail : ${email} | Ville : ${ville}. Merci pour la délivrance de mon certificat !`;
+    certWhatsappSendBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    certModal.classList.remove("hidden");
+  }
+
+  if (claimCertTopBtn) {
+    claimCertTopBtn.addEventListener("click", openCertificateModal);
+  }
+  if (closeCertBtn) {
+    closeCertBtn.addEventListener("click", () => certModal.classList.add("hidden"));
+  }
+
   function updateProgressUI() {
     const total = LESSONS.length;
     const done = getCompletedIds().length;
@@ -1291,6 +1330,9 @@
     progressLabel.textContent = `Progression : ${done} / ${total} leçons`;
     progressPercent.textContent = `${pct}%`;
     progressFill.style.width = `${pct}%`;
+    if (claimCertTopBtn) {
+      claimCertTopBtn.classList.toggle("hidden", done < total);
+    }
   }
 
   function buildWhatsAppLink(lesson) {

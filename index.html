@@ -188,6 +188,32 @@ with check (true);</pre>
     </div>
   </div>
 
+
+  <!-- MODALE DÉCLARATION DE CERTIFICAT (À 25/25 • 100%) -->
+  <div id="certModal" class="auth-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="certModalTitle">
+    <div class="cert-card">
+      <div class="creator-top">
+        <div>
+          <div class="creator-badge">CERTIFICATION MASTERCLASS EXCEL</div>
+          <h2 id="certModalTitle">Déclarer mon certificat de fin de formation</h2>
+        </div>
+        <button type="button" id="closeCertBtn" class="icon-btn-dark" aria-label="Fermer la fenêtre certificat">✕</button>
+      </div>
+
+      <p class="cert-lead">
+        Félicitations ! Tu as validé l'ensemble des <strong>25 leçons (100 %)</strong> de la formation MasterClass Excel. Vérifie ton récapitulatif ci-dessous puis clique sur le bouton pour envoyer ta demande de certificat directement sur WhatsApp au formateur.
+      </p>
+
+      <div class="cert-summary-box" id="certSummaryBox"></div>
+
+      <div class="cert-actions">
+        <a id="certWhatsappSendBtn" class="wa-cta-btn" href="#" target="_blank" rel="noopener">
+          🎓 Déclarer mon certificat sur WhatsApp (05 044 71 63)
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- Barre supérieure -->
   <header class="topbar">
     <div class="topbar-left">
@@ -210,6 +236,9 @@ with check (true);</pre>
         <div class="progress-bar">
           <div id="progressFill" class="progress-fill" style="width: 0%"></div>
         </div>
+        <button type="button" id="claimCertTopBtn" class="cert-claim-top-btn hidden">
+          🎓 Déclarer mon certificat (25/25 • 100%)
+        </button>
       </div>
     </div>
 

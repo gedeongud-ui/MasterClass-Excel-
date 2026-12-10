@@ -4,7 +4,7 @@
   const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v6";
   const CREATOR_PIN = "2026"; // Code PIN de l'espace Créateur / Formateur
 
-  const DEFAULT_SUPABASE_URL = "[https://uhvjcdhihiewoxyohayj.supabase.co](https://uhvjcdhihiewoxyohayj.supabase.co)";
+  const DEFAULT_SUPABASE_URL = "https://uhvjcdhihiewoxyohayj.supabase.co";
   const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVodmpjZGhpaGlld294eW9oYXlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDA1MzAsImV4cCI6MjExMjQ3NjUzMH0.2lvjqZpMscSyFdONGiXS7B3KA3AKBDQXcqV-isG3SwY";
 
   function getCloudConfig() {

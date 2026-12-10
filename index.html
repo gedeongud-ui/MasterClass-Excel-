@@ -84,13 +84,13 @@
 
       <!-- Verrouillage par code PIN créateur (par défaut : 2026) -->
       <div id="creatorPinGate" class="creator-pin-box">
-        <p><strong>Accès réservé au créateur :</strong> saisis ton code PIN formateur pour consulter la liste des personnes enregistrées à Brazzaville et Pointe-Noire.</p>
+        <p><strong>Accès réservé au créateur :</strong> saisis le mot de passe du créateur pour consulter la liste des personnes enregistrées à Brazzaville et Pointe-Noire.</p>
         <div class="pin-row">
-          <input type="password" id="creatorPinInput" placeholder="Code PIN créateur (défaut : 2026)" maxlength="12" />
+          <input type="password" id="creatorPinInput" placeholder="Mot de passe du créateur" maxlength="20" />
           <button type="button" id="unlockCreatorBtn" class="btn-primary">Déverrouiller</button>
         </div>
         <div id="creatorPinError" class="auth-error hidden">Code PIN incorrect. Réessaie.</div>
-        <div class="pin-hint">Astuce : tu peux changer ce code PIN dans <code>app.js</code> (variable <code>CREATOR_PIN</code>).</div>
+        
       </div>
 
       <!-- Tableau de bord créateur une fois déverrouillé -->
@@ -325,10 +325,13 @@ with check (true);</pre>
 
         <div class="practice-header">
           <div>
-            <h2 id="exerciseHeading">Exercice d'application</h2>
+            <h2 id="exerciseHeading">Exercices d'application (4 Niveaux)</h2>
+            <p class="level-gate-note" id="levelGateNote">Valide les 4 niveaux dans l'ordre (Débutant → Amateur → Semi-professionnel → Professionnel) pour débloquer le chapitre suivant.</p>
           </div>
           <div class="mode-badge">Clavier PC ou Clavier Tactile Mobile</div>
         </div>
+
+        <div id="levelTabsBar" class="level-tabs-bar" role="tablist" aria-label="Niveaux d'exercices"></div>
 
         <div id="exerciseInstructions" class="exercise-box"></div>
 

@@ -1,7 +1,7 @@
 (function () {
-  const USERS_KEY = "masterclass_excel_cg_users_v4";
-  const ACTIVE_USER_KEY = "masterclass_excel_cg_active_user_v4";
-  const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v4";
+  const USERS_KEY = "masterclass_excel_cg_users_v5";
+  const ACTIVE_USER_KEY = "masterclass_excel_cg_active_user_v5";
+  const CLOUD_CFG_KEY = "masterclass_excel_cg_cloud_cfg_v5";
   const CREATOR_PIN = "2026"; // Code PIN de l'espace Créateur / Formateur
 
   // Tu peux aussi coller tes clés Supabase directement ici en dur pour qu'elles soient actives automatiquement pour tous les visiteurs :
@@ -26,6 +26,109 @@
   let creatorUnlocked = false;
 
   let currentLessonId = 1;
+
+  let currentLevelIndex = 0; // 0: Débutant, 1: Amateur, 2: Semi-professionnel, 3: Professionnel
+  const levelTabsBar = document.getElementById("levelTabsBar");
+
+  function getLevelProgressMap() {
+    const u = getActiveUser();
+    if (!u) return {};
+    u.levelProgress = u.levelProgress || {};
+    return u.levelProgress;
+  }
+
+  function getValidatedLevelsForLesson(lessonId) {
+    const map = getLevelProgressMap();
+    const arr = map[String(lessonId)] || [];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function isLessonFullyCompleted(lesson) {
+    if (!lesson) return false;
+    if (lesson.mode === "quiz") {
+      return getCompletedIds().includes(lesson.id);
+    }
+    const doneLevels = getValidatedLevelsForLesson(lesson.id);
+    return doneLevels.length >= 4 || getCompletedIds().includes(lesson.id);
+  }
+
+  function markLevelValidated(lesson, lvlIdx) {
+    const u = getActiveUser();
+    if (!u) return;
+    u.levelProgress = u.levelProgress || {};
+    const key = String(lesson.id);
+    const set = new Set(u.levelProgress[key] || []);
+    set.add(lvlIdx);
+    u.levelProgress[key] = Array.from(set).sort((a, b) => a - b);
+
+    if (u.levelProgress[key].length >= 4) {
+      markLessonCompleted(lesson.id);
+    } else {
+      u.lastUpdated = new Date().toISOString();
+      saveUsers();
+      pushUserToCloud(u);
+    }
+  }
+
+  function getActivePracticeSpec(lesson) {
+    if (lesson && Array.isArray(lesson.levels) && lesson.levels[currentLevelIndex]) {
+      return lesson.levels[currentLevelIndex];
+    }
+    return lesson;
+  }
+
+  function renderLevelTabs(lesson) {
+    if (!levelTabsBar) return;
+    if (!lesson || lesson.mode !== "practice" || !Array.isArray(lesson.levels)) {
+      levelTabsBar.classList.add("hidden");
+      return;
+    }
+    levelTabsBar.classList.remove("hidden");
+    levelTabsBar.innerHTML = "";
+    const validated = getValidatedLevelsForLesson(lesson.id);
+
+    lesson.levels.forEach((lvl, idx) => {
+      const isDone = validated.includes(idx);
+      const isUnlocked = idx === 0 || validated.includes(idx - 1) || isDone;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-tab-btn" +
+        (idx === currentLevelIndex ? " active" : "") +
+        (isDone ? " done" : "") +
+        (!isUnlocked ? " locked" : "");
+
+      const statusIcon = isDone ? "✓ " : (!isUnlocked ? "🔒 " : "");
+      btn.innerHTML = `
+        <span class="level-tab-tag">${statusIcon}${lvl.badge}</span>
+        <span class="level-tab-name">${lvl.title.split("—")[0].trim()}</span>
+      `;
+      btn.addEventListener("click", () => {
+        if (!isUnlocked) {
+          showToast("Valide d'abord le niveau précédent pour débloquer ce niveau.");
+          return;
+        }
+        currentLevelIndex = idx;
+        applyPracticeLevelToUI(lesson);
+      });
+      levelTabsBar.appendChild(btn);
+    });
+  }
+
+  function applyPracticeLevelToUI(lesson) {
+    const spec = getActivePracticeSpec(lesson);
+    checkFeedback.textContent = "";
+    checkFeedback.className = "check-feedback";
+    exerciseInstructions.innerHTML = spec.instructionsHtml;
+    gridState = spec.grid.map(row => [...row]);
+    formulaMap = {};
+    const defCoords = cellNameToCoords(spec.defaultCell);
+    selectedCell = defCoords;
+    activeCellRef.textContent = spec.defaultCell;
+    formulaInput.value = "";
+    renderLevelTabs(lesson);
+    renderGrid(lesson);
+  }
+
   let currentStage = "course";
   let gridState = [];
   let formulaMap = {};
@@ -148,6 +251,7 @@
           email: user.email,
           city: user.city,
           completed_ids: user.completedIds || [],
+          level_progress: user.levelProgress || {},
           created_at: user.createdAt || new Date().toISOString(),
           last_updated: user.lastUpdated || new Date().toISOString()
         })
@@ -186,6 +290,7 @@
           email: r.email,
           city: r.city,
           completedIds: Array.isArray(r.completed_ids) ? r.completed_ids : [],
+          levelProgress: (r.level_progress && typeof r.level_progress === 'object') ? r.level_progress : {},
           createdAt: r.created_at,
           lastUpdated: r.last_updated
         };
@@ -1064,7 +1169,8 @@
         const td = document.createElement("td");
         const ref = coordsToCellName(r, c);
         if (r === 0) td.classList.add("header-cell");
-        if (ref === lesson.targetCell) td.classList.add("target-cell");
+        const activeSpec = getActivePracticeSpec(lesson);
+        if (ref === activeSpec.targetCell) td.classList.add("target-cell");
         if (selectedCell.r === r && selectedCell.c === c) td.classList.add("selected-cell");
 
         td.textContent = formatDisplayValue(val);
@@ -1223,18 +1329,14 @@
       goToStep2Btn.textContent = "Suivant : Passer au Quiz →";
       renderQuiz(lesson);
     } else {
-      stepEvalLabel.textContent = "Exercice d'application Excel";
-      nextStageHint.textContent = "Cours terminé ? Passe maintenant à l'exercice pratique sur la grille Excel.";
-      goToStep2Btn.textContent = "Suivant : Passer à l'Exercice d'application →";
+      stepEvalLabel.textContent = "Exercices d'application (4 Niveaux)";
+      nextStageHint.textContent = "Cours terminé ? Passe aux 4 niveaux d'exercices pour débloquer le chapitre suivant.";
+      goToStep2Btn.textContent = "Suivant : Passer aux Exercices →";
 
-      exerciseInstructions.innerHTML = lesson.exerciseHtml;
-      gridState = lesson.grid.map(row => [...row]);
-      formulaMap = {};
-      const defCoords = cellNameToCoords(lesson.defaultCell);
-      selectedCell = defCoords;
-      activeCellRef.textContent = lesson.defaultCell;
-      formulaInput.value = "";
-      renderGrid(lesson);
+      const doneLvls = getValidatedLevelsForLesson(lesson.id);
+      const nextUnfinished = [0, 1, 2, 3].find(i => !doneLvls.includes(i));
+      currentLevelIndex = nextUnfinished !== undefined ? nextUnfinished : 0;
+      applyPracticeLevelToUI(lesson);
 
       const waUrl = buildWhatsAppLink(lesson);
       solutionContainer.innerHTML = `
@@ -1252,7 +1354,9 @@
     markCompleteBtn.classList.toggle("done", isDone);
 
     prevLessonBtn.disabled = lesson.id === 1;
+    const canGoNext = lesson.id < LESSONS.length && isLessonFullyCompleted(lesson);
     nextLessonBtn.disabled = lesson.id === LESSONS.length;
+    nextLessonBtn.classList.toggle("locked-next", lesson.id < LESSONS.length && !canGoNext);
 
     setStage("course");
     renderSidebar(lessonSearch.value);
@@ -1289,27 +1393,46 @@
   });
 
   checkAnswerBtn.addEventListener("click", () => {
+    if (!getActiveUser()) {
+      openAuthModal("register");
+      return;
+    }
     applyCurrentFormula();
     const lesson = LESSONS.find(l => l.id === currentLessonId);
-    const { r, c } = cellNameToCoords(lesson.targetCell);
+    const spec = getActivePracticeSpec(lesson);
+    const { r, c } = cellNameToCoords(spec.targetCell);
     const actual = gridState[r]?.[c];
-    const expected = lesson.expectedValue;
+    const expected = spec.expectedValue;
 
     const isMatch = typeof expected === "number"
       ? typeof actual === "number" && Math.abs(actual - expected) < 0.01
       : String(actual).trim().toLowerCase() === String(expected).trim().toLowerCase();
 
     if (isMatch) {
-      checkFeedback.textContent = `Bravo ! Résultat exact en ${lesson.targetCell} (${formatDisplayValue(actual)}). Progression enregistrée !`;
-      checkFeedback.className = "check-feedback ok";
-      markLessonCompleted(lesson.id);
+      markLevelValidated(lesson, currentLevelIndex);
       updateProgressUI();
       updateUserHeaderUI();
       renderSidebar(lessonSearch.value);
-      markCompleteBtn.textContent = "✓ Leçon terminée";
-      markCompleteBtn.classList.add("done");
+      renderLevelTabs(lesson);
+
+      if (currentLevelIndex < 3) {
+        const nextIdx = currentLevelIndex + 1;
+        checkFeedback.textContent = `Bravo ! ${spec.badge} validé (${formatDisplayValue(actual)}). Passage au niveau suivant...`;
+        checkFeedback.className = "check-feedback ok";
+        setTimeout(() => {
+          currentLevelIndex = nextIdx;
+          applyPracticeLevelToUI(lesson);
+          showToast("Niveau suivant débloqué !");
+        }, 700);
+      } else {
+        checkFeedback.textContent = `Félicitations ! Les 4 niveaux sont validés. Chapitre terminé et chapitre suivant débloqué !`;
+        checkFeedback.className = "check-feedback ok";
+        markCompleteBtn.textContent = "✓ Leçon terminée";
+        markCompleteBtn.classList.add("done");
+        nextLessonBtn.classList.remove("locked-next");
+      }
     } else {
-      checkFeedback.textContent = `Pas encore : ${lesson.targetCell} affiche "${formatDisplayValue(actual)}". Vérifie ta formule ou demande le corrigé sur WhatsApp.`;
+      checkFeedback.textContent = `Pas encore : ${spec.targetCell} affiche "${formatDisplayValue(actual)}". Réessaie ou contacte le formateur sur WhatsApp (${DISPLAY_PHONE}) pour t'accompagner.`;
       checkFeedback.className = "check-feedback err";
     }
   });
@@ -1326,7 +1449,8 @@
 
   resetGridBtn.addEventListener("click", () => {
     const lesson = LESSONS.find(l => l.id === currentLessonId);
-    gridState = lesson.grid.map(row => [...row]);
+    const spec = getActivePracticeSpec(lesson);
+    gridState = spec.grid.map(row => [...row]);
     formulaMap = {};
     selectCell(selectedCell.r, selectedCell.c);
     checkFeedback.textContent = "";
@@ -1351,7 +1475,19 @@
   });
 
   nextLessonBtn.addEventListener("click", () => {
-    if (currentLessonId < LESSONS.length) loadLesson(currentLessonId + 1);
+    if (currentLessonId >= LESSONS.length) return;
+    const curLesson = LESSONS.find(l => l.id === currentLessonId);
+    if (!isLessonFullyCompleted(curLesson)) {
+      if (curLesson.mode === "practice") {
+        const doneCount = getValidatedLevelsForLesson(curLesson.id).length;
+        showToast(`Valide d'abord les 4 niveaux (${doneCount}/4 complétés) pour passer au chapitre suivant.`);
+        setStage("eval");
+      } else {
+        showToast("Valide d'abord ce chapitre pour passer au chapitre suivant.");
+      }
+      return;
+    }
+    loadLesson(currentLessonId + 1);
   });
 
   if (window.innerWidth <= 980) {

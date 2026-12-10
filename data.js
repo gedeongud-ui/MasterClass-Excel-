@@ -966,3 +966,266 @@ const LESSONS = [
     expectedValue: "Vente Comptoir"
   }
 ];
+
+
+(function attachFourProgressiveLevels() {
+  const EXTRA_PRO_CASES = {
+    9: {
+      story: "<p><strong>Cas réel — Société Kongo Distribution (Brazzaville) :</strong> Lors de la clôture mensuelle des commissions de représentation, le service commercial transmet la grille des ventes nettes par représentant ainsi que le taux de commission contractuel applicable en cellule <strong>E2</strong> (8 %). La direction financière demande d'affecter à chaque représentant sa commission exacte en colonne <strong>C</strong>, en veillant à ce que la recopie vers le bas ne décalera pas le taux de référence.</p>",
+      grid: [
+        ["Représentant", "Ventes_Nettes", "Commission", "Taux_Contrat", 0.08],
+        ["Mboungou", 450000, "", "", ""],
+        ["Okemba", 625000, "", "", ""],
+        ["Ndinga", 380000, "", "", ""]
+      ],
+      defaultCell: "C2",
+      targetCell: "C3",
+      expectedValue: 50000
+    },
+    10: {
+      story: "<p><strong>Cas réel — Prime d'objectifs Agences (Brazzaville &amp; Pointe-Noire) :</strong> Pour toucher la prime trimestrielle d'excellence, un commercial doit réaliser un chiffre d'affaires d'au moins <strong>250 000 FCFA</strong> et opérer dans l'agence <strong>\"Pointe-Noire\"</strong>. Dans le tableau ci-dessous, la colonne <strong>D</strong> doit déterminer automatiquement l'éligibilité de chaque dossier en renvoyant <code>\"Prime\"</code> ou <code>\"Standard\"</code>.</p>",
+      grid: [
+        ["Commercial", "CA_Trimestre", "Agence", "Résultat"],
+        ["Ngoma", 280000, "Pointe-Noire", ""],
+        ["Sassou", 310000, "Brazzaville", ""],
+        ["Kibamba", 240000, "Pointe-Noire", ""]
+      ],
+      defaultCell: "D2",
+      targetCell: "D2",
+      expectedValue: "Prime"
+    },
+    11: {
+      story: "<p><strong>Cas réel — Audit des encaissements par pôle (Congo) :</strong> Le contrôleur de gestion consolide les opérations du mois selon le type d'opération (<code>\"Vente\"</code> ou <code>\"Avoir\"</code>) et la région. Il faut calculer en <strong>D6</strong> le total des montants correspondant aux opérations de type <code>\"Vente\"</code> dans la région <code>\"Centre\"</code>.</p>",
+      grid: [
+        ["Réf", "Type_Op", "Région", "Montant"],
+        ["OP-01", "Vente", "Centre", 195000],
+        ["OP-02", "Vente", "Nord", 140000],
+        ["OP-03", "Vente", "Centre", 255000],
+        ["OP-04", "Avoir", "Centre", 50000],
+        ["", "", "Vente Centre :", ""]
+      ],
+      defaultCell: "D6",
+      targetCell: "D6",
+      expectedValue: 450000
+    },
+    12: {
+      story: "<p><strong>Cas réel — Contrôle de facturation &amp; tarification (Brazzaville) :</strong> Une commande client porte sur une référence produit et une quantité commandée. Le tarif unitaire de référence figure dans le tableau de droite. Calculez en colonne <strong>C</strong> le montant total de la ligne 2 en croisant la référence de la commande avec le tarif unitaire correspondant.</p>",
+      grid: [
+        ["Référence", "Quantité", "Montant_Ligne", "Réf_Tarif", "PU_FCFA"],
+        ["ART-10", 12, "", "ART-05", 15000],
+        ["ART-05", 8, "", "ART-10", 35000],
+        ["ART-12", 4, "", "ART-12", 50000]
+      ],
+      defaultCell: "C2",
+      targetCell: "C2",
+      expectedValue: 420000
+    },
+    13: {
+      story: "<p><strong>Cas réel — Analyse des ventes validées (Pointe-Noire) :</strong> Sur un extrait de journal commercial, certaines lignes sont validées et d'autres en attente. La direction souhaite connaître le montant moyen des commandes validées figurant dans la colonne Montant afin d'évaluer le panier moyen validé.</p>",
+      grid: [
+        ["Dossier", "Statut", "Montant_FCFA"],
+        ["CMD-101", "Validé", 140000],
+        ["CMD-102", "Validé", 220000],
+        ["CMD-103", "Validé", 180000],
+        ["Panier moyen", "", ""]
+      ],
+      defaultCell: "C5",
+      targetCell: "C5",
+      expectedValue: 180000
+    },
+    14: {
+      story: "<p><strong>Cas réel — Fiabilisation d'un ratio de rentabilité :</strong> Lors d'une revue mensuelle, un centre de coûts n'a enregistré aucune unité produite sur la période (0 unité), ce qui provoque une division par zéro lorsqu'on divise les coûts fixes par le volume. Sécurisez le calcul du coût unitaire en <strong>C2</strong> afin qu'aucune erreur d'affichage n'apparaisse et qu'une valeur numérique propre (0) soit renvoyée.</p>",
+      grid: [
+        ["Coûts_Fixes", "Unités_Produites", "Coût_Unitaire"],
+        [480000, 0, ""]
+      ],
+      defaultCell: "C2",
+      targetCell: "C2",
+      expectedValue: 0
+    },
+    15: {
+      story: "<p><strong>Cas réel — Répartition du chiffre d'affaires par commercial :</strong> Avant de présenter les résultats en comité de direction, l'analyste doit calculer la part relative du commercial <strong>Mboungou</strong> sur le chiffre d'affaires global de l'équipe (exprimée en proportion décimale dans la colonne Part).</p>",
+      grid: [
+        ["Commercial", "CA_FCFA", "Part_CA"],
+        ["Mboungou", 750000, ""],
+        ["Okemba", 1250000, 0.625],
+        ["Total_Équipe", 2000000, 1]
+      ],
+      defaultCell: "C2",
+      targetCell: "C2",
+      expectedValue: 0.375
+    },
+    16: {
+      story: "<p><strong>Cas réel — Évolution mensuelle des recettes (Brazzaville) :</strong> Le responsable financier compare les encaissements de Février à ceux de Janvier pour mesurer la croissance brute en FCFA sur l'agence de Brazzaville. Calculez l'écart en valeur absolue dans la colonne Variation.</p>",
+      grid: [
+        ["Agence", "Janvier_FCFA", "Février_FCFA", "Écart_FCFA"],
+        ["Brazzaville", 640000, 795000, ""]
+      ],
+      defaultCell: "D2",
+      targetCell: "D2",
+      expectedValue: 155000
+    },
+    17: {
+      story: "<p><strong>Cas réel — Modélisation de chiffre d'affaires prévisionnel :</strong> Un prestataire de services à Pointe-Noire facture à l'unité. Pour valider son budget prévisionnel avec 75 unités facturées au tarif unitaire indiqué, déterminez le chiffre d'affaires total correspondant dans la colonne Objectif_CA.</p>",
+      grid: [
+        ["Quantité_Prévue", "Tarif_Unit_FCFA", "Objectif_CA"],
+        [75, 12000, ""]
+      ],
+      defaultCell: "C2",
+      targetCell: "C2",
+      expectedValue: 900000
+    },
+    18: {
+      story: "<p><strong>Cas réel — Synthèse KPI pour comité de direction :</strong> Le tableau de bord exécutif consolide le chiffre d'affaires net et l'ensemble des charges d'exploitation de la période. Calculez en <strong>C4</strong> le résultat net opérationnel (Marge nette) à afficher sur le tableau de bord.</p>",
+      grid: [
+        ["Indicateur_KPI", "Période", "Montant_FCFA"],
+        ["Chiffre d'affaires", "S1 2026", 2450000],
+        ["Charges d'exploitation", "S1 2026", 1620000],
+        ["Marge nette", "S1 2026", ""]
+      ],
+      defaultCell: "C4",
+      targetCell: "C4",
+      expectedValue: 830000
+    },
+    19: {
+      story: "<p><strong>Cas réel — Règle d'attribution d'une prime d'accélération :</strong> La politique commerciale accorde une prime exceptionnelle de <strong>10 %</strong> du chiffre d'affaires uniquement aux dossiers dépassant le seuil de <strong>500 000 FCFA</strong> (0 sinon). Calculez la prime applicable en <strong>B2</strong> pour le dossier présenté.</p>",
+      grid: [
+        ["Montant_Dossier", "Prime_Exceptionnelle"],
+        [850000, ""]
+      ],
+      defaultCell: "B2",
+      targetCell: "B2",
+      expectedValue: 85000
+    },
+    20: {
+      story: "<p><strong>Cas réel — Pilotage budgétaire d'un projet d'équipement :</strong> Sur une enveloppe budgétaire allouée de 2 800 000 FCFA, plusieurs factures fournisseurs ont déjà été engagées. Déterminez en <strong>C4</strong> le reliquat budgétaire réellement disponible avant de lancer une nouvelle commande.</p>",
+      grid: [
+        ["Poste_Budget", "Devise", "Montant"],
+        ["Enveloppe Globale", "FCFA", 2800000],
+        ["Engagements Validés", "FCFA", 1975000],
+        ["Reliquat Disponible", "FCFA", ""]
+      ],
+      defaultCell: "C4",
+      targetCell: "C4",
+      expectedValue: 825000
+    },
+    21: {
+      story: "<p><strong>Cas réel — Arrêté de caisse espèces (Compte 571 — Brazzaville) :</strong> En fin de journée, le caissier doit justifier le solde de la caisse principale (571) après l'enregistrement des encaissements clients et des règlements en espèces. Calculez le solde final en <strong>D4</strong> à partir du solde d'ouverture et des mouvements successifs.</p>",
+      grid: [
+        ["Compte_Libellé", "Encaissement", "Décaissement", "Solde_FCFA"],
+        ["571 - Solde d'ouverture", 0, 0, 420000],
+        ["701 - Encaissement client", 310000, 0, ""],
+        ["624 - Transport / Courses", 0, 85000, ""]
+      ],
+      defaultCell: "D4",
+      targetCell: "D4",
+      expectedValue: 645000
+    },
+    22: {
+      story: "<p><strong>Cas réel — Établissement d'une facture client (TVA 18 % — Congo) :</strong> Pour une prestation facturée 845 000 FCFA Hors Taxes, le service comptable doit déterminer la TVA collectée (18 %, arrondie au franc CFA entier) puis le montant total TTC dû par le client en <strong>B4</strong>.</p>",
+      grid: [
+        ["Rubrique_Facture", "Montant_FCFA"],
+        ["Total Hors Taxes (HT)", 845000],
+        ["TVA collectée (18 %)", ""],
+        ["Net à payer TTC", ""]
+      ],
+      defaultCell: "B4",
+      targetCell: "B4",
+      expectedValue: 997100
+    },
+    23: {
+      story: "<p><strong>Cas réel — Calcul du coût de revient rendu entre Pointe-Noire et Brazzaville :</strong> Une entreprise importe 120 cartons de marchandises pour un montant d'achat de 1 620 000 FCFA et engage 240 000 FCFA de fret et manutention. Déterminez le coût de revient unitaire réel par carton en <strong>E2</strong> pour fixer un prix de vente rentable.</p>",
+      grid: [
+        ["Article", "Quantité", "Achat_FCFA", "Fret_FCFA", "Revient_Unitaire"],
+        ["Carton Marchandise", 120, 1620000, 240000, ""]
+      ],
+      defaultCell: "E2",
+      targetCell: "E2",
+      expectedValue: 15500
+    },
+    24: {
+      story: "<p><strong>Cas réel — Prévision de trésorerie mensuelle d'une PME :</strong> Avec une trésorerie de départ de 500 000 FCFA, l'entreprise prévoit 1 150 000 FCFA d'encaissements et 890 000 FCFA de décaissements sur le mois. Calculez en <strong>B5</strong> la trésorerie prévisionnelle en fin de mois.</p>",
+      grid: [
+        ["Poste_Trésorerie", "Mois_1"],
+        ["Encaissements prévus", 1150000],
+        ["Décaissements prévus", 890000],
+        ["Flux net mensuel", ""],
+        ["Trésorerie fin de mois", ""]
+      ],
+      defaultCell: "B5",
+      targetCell: "B5",
+      expectedValue: 760000
+    },
+    25: {
+      story: "<p><strong>Cas réel — Nettoyage d'un libellé comptable avant import Sage :</strong> Un export brut issu d'une caisse contient des espaces superflus en début, milieu et fin de chaîne ainsi qu'une casse irrégulière. Formatez proprement le libellé en <strong>B2</strong> (première lettre de chaque mot en majuscule, espaces normalisés) afin qu'il soit accepté sans rejet dans Sage Comptabilité.</p>",
+      grid: [
+        ["Libellé_Brut_Export", "Libellé_Sage_Propre"],
+        ["   règlement   fournisseur   ", ""]
+      ],
+      defaultCell: "B2",
+      targetCell: "B2",
+      expectedValue: "Règlement Fournisseur"
+    }
+  };
+
+  LESSONS.forEach(lesson => {
+    if (lesson.mode !== "practice") return;
+    const pro = EXTRA_PRO_CASES[lesson.id] || {
+      story: `<p><strong>Cas réel d'entreprise :</strong> ${lesson.title}. Analysez les données du tableau ci-dessous et calculez le résultat attendu dans la cellule <strong>${lesson.targetCell}</strong> à l'aide des fonctions étudiées dans ce chapitre.</p>`,
+      grid: lesson.grid,
+      defaultCell: lesson.defaultCell,
+      targetCell: lesson.targetCell,
+      expectedValue: lesson.expectedValue
+    };
+
+    // Niveau 1 : Débutant (guidé avec indice)
+    const lvl1 = {
+      key: "debutant",
+      badge: "Niveau 1 • Débutant",
+      title: "Débutant — Application guidée",
+      instructionsHtml: lesson.exerciseHtml,
+      grid: lesson.grid.map(r => [...r]),
+      defaultCell: lesson.defaultCell,
+      targetCell: lesson.targetCell,
+      expectedValue: lesson.expectedValue
+    };
+
+    // Niveau 2 : Amateur (cas pratique avec moins d'étapes, indice conservé)
+    const lvl2 = {
+      key: "amateur",
+      badge: "Niveau 2 • Amateur",
+      title: "Amateur — Cas pratique intermédiaire",
+      instructionsHtml: `<p>Appliquez la méthode du chapitre sur ce cas pratique sans détailler chaque clic.</p><div class="control-hint"><strong>Indice de vérification :</strong> la cellule cible <strong>${pro.targetCell}</strong> doit afficher <strong>${typeof pro.expectedValue === "number" ? pro.expectedValue.toLocaleString("fr-FR") : pro.expectedValue}</strong>.</div>`,
+      grid: pro.grid.map(r => [...r]),
+      defaultCell: pro.defaultCell,
+      targetCell: pro.targetCell,
+      expectedValue: pro.expectedValue
+    };
+
+    // Niveau 3 : Semi-professionnel (aucune indication de formule ni d'étape)
+    const lvl3 = {
+      key: "semi_pro",
+      badge: "Niveau 3 • Semi-professionnel",
+      title: "Semi-professionnel — Mise en situation sans guide",
+      instructionsHtml: `<p>Renseignez la formule appropriée dans la cellule <strong>${pro.targetCell}</strong> selon les règles du chapitre. Aucune indication de formule n'est fournie à ce niveau.</p>`,
+      grid: pro.grid.map(r => [...r]),
+      defaultCell: pro.defaultCell,
+      targetCell: pro.targetCell,
+      expectedValue: pro.expectedValue
+    };
+
+    // Niveau 4 : Professionnel (cas réel profond, aucune instruction ni indice)
+    const lvl4 = {
+      key: "professionnel",
+      badge: "Niveau 4 • Professionnel",
+      title: "Professionnel — Cas réel complet",
+      instructionsHtml: `<div class="pro-case-box">${pro.story}</div>`,
+      grid: pro.grid.map(r => [...r]),
+      defaultCell: pro.defaultCell,
+      targetCell: pro.targetCell,
+      expectedValue: pro.expectedValue
+    };
+
+    lesson.levels = [lvl1, lvl2, lvl3, lvl4];
+  });
+})();

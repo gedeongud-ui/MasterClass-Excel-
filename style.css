@@ -1541,3 +1541,96 @@ body {
   overflow-x: auto;
   user-select: all;
 }
+
+
+/* Niveaux d'exercices : Débutant -> Amateur -> Semi-professionnel -> Professionnel */
+.level-gate-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.level-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.level-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  transition: all 0.15s ease;
+}
+
+.level-tab-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(16, 124, 65, 0.12);
+}
+
+.level-tab-btn.done {
+  border-color: #2e9e5b;
+  background: #f1faf4;
+}
+
+.level-tab-btn.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  background: #f2f4f3;
+}
+
+.level-tab-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--primary-dark);
+}
+
+.level-tab-btn.locked .level-tab-tag {
+  color: var(--muted);
+}
+
+.level-tab-name {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.pro-case-box {
+  background: #fff9ec;
+  border: 1px solid #f0d48a;
+  border-left: 4px solid #c98a00;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: #3b2b04;
+}
+
+.pro-case-box p {
+  margin: 0 0 8px;
+}
+
+.pro-case-box p:last-child {
+  margin-bottom: 0;
+}
+
+.nav-lesson-btn.locked-next {
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .level-tabs-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

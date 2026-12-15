@@ -1623,3 +1623,69 @@
     });
   }
 })();
+/* ==================== VÉRIFICATION MULTI-CELLULES & INDICES v8 ==================== */
+checkAnswerBtn.addEventListener("click", () => {
+  if (!getActiveUser()) { openAuthModal("register"); return; }
+  applyCurrentFormula();
+  const lesson = LESSONS.find(l => l.id === currentLessonId);
+  const spec = getActivePracticeSpec(lesson);
+  const mainSheet = sheetsState[0];
+  const checks = spec.checks || [];
+
+  cellValidationStatus = {};
+  let passedCount = 0;
+  const failedLabels = [];
+
+  checks.forEach(chk => {
+    const ref = chk.cell.toUpperCase();
+    const { r, c } = cellNameToCoords(ref);
+    const actual = mainSheet.grid[r]?.[c];
+    const expected = chk.expected;
+
+    const isMatch = typeof expected === "number"
+      ? typeof actual === "number" && Math.abs(actual - expected) < 0.01
+      : String(actual).trim().toLowerCase() === String(expected).trim().toLowerCase();
+
+    if (isMatch) {
+      passedCount++;
+      cellValidationStatus[`0:${ref}`] = "ok";
+    } else {
+      cellValidationStatus[`0:${ref}`] = "err";
+      failedLabels.push(`${chk.label} (actuel : "${formatDisplayValue(actual)}")`);
+    }
+  });
+
+  activeSheetIndex = 0;
+  renderSheetTabs(lesson);
+  renderGrid(lesson);
+
+  if (passedCount === checks.length && checks.length > 0) {
+    stopChallengeTimer();
+    markLevelValidated(lesson, currentLevelIndex);
+    updateProgressUI();
+    updateUserHeaderUI();
+    renderSidebar(lessonSearch.value);
+    renderLevelTabs(lesson);
+
+    if (nextChapterBridgeBox && lesson.labMeta?.nextBridge) {
+      nextChapterBridgeBox.innerHTML = `<strong>🔗 Lien avec le chapitre suivant :</strong> ${lesson.labMeta.nextBridge}`;
+      nextChapterBridgeBox.classList.remove("hidden");
+    }
+
+    if (currentLevelIndex < 3) {
+      const nextIdx = currentLevelIndex + 1;
+      checkFeedback.textContent = `✅ Bravo ! ${spec.badge} validé (${passedCount}/${checks.length} critères). Passage au format suivant...`;
+      checkFeedback.className = "check-feedback ok";
+      setTimeout(() => { currentLevelIndex = nextIdx; applyPracticeLevelToUI(lesson); }, 900);
+    } else {
+      checkFeedback.textContent = "🏆 Félicitations ! Tous les niveaux (1 à 4) sont validés. Chapitre suivant débloqué !";
+      checkFeedback.className = "check-feedback ok";
+      markCompleteBtn.textContent = "✓ Leçon terminée";
+      markCompleteBtn.classList.add("done");
+      nextLessonBtn.classList.remove("locked-next");
+    }
+  } else {
+    checkFeedback.textContent = `Progression : ${passedCount}/${checks.length} critères validés. À vérifier : ${failedLabels.slice(0, 2).join(" • ")}.`;
+    checkFeedback.className = "check-feedback err";
+  }
+});

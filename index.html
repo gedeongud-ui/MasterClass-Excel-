@@ -171,6 +171,7 @@
   email text not null,
   city text not null,
   completed_ids jsonb not null default '[]'::jsonb,
+  level_progress jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   last_updated timestamptz not null default now()
 );
@@ -189,26 +190,33 @@ with check (true);</pre>
   </div>
 
 
-  <!-- MODALE DÉCLARATION DE CERTIFICAT (À 25/25 • 100%) -->
+  <!-- MODALE ÉVOLUTION & OBTENTION DU CERTIFICAT -->
   <div id="certModal" class="auth-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="certModalTitle">
     <div class="cert-card">
       <div class="creator-top">
         <div>
           <div class="creator-badge">CERTIFICATION MASTERCLASS EXCEL</div>
-          <h2 id="certModalTitle">Déclarer mon certificat de fin de formation</h2>
+          <h2 id="certModalTitle">Mon évolution vers le Certificat MasterClass</h2>
         </div>
         <button type="button" id="closeCertBtn" class="icon-btn-dark" aria-label="Fermer la fenêtre certificat">✕</button>
       </div>
 
-      <p class="cert-lead">
-        Félicitations ! Tu as validé l'ensemble des <strong>25 leçons (100 %)</strong> de la formation MasterClass Excel. Vérifie ton récapitulatif ci-dessous puis clique sur le bouton pour envoyer ta demande de certificat directement sur WhatsApp au formateur.
-      </p>
+      <div class="cert-meter-box">
+        <div class="cert-meter-meta">
+          <span id="certModalProgressText">Progression : 0 / 25 leçons</span>
+          <strong id="certModalPercentText">0 %</strong>
+        </div>
+        <div class="cert-meter-track">
+          <div id="certModalFill" class="cert-meter-fill" style="width: 0%"></div>
+        </div>
+        <p id="certLeadText" class="cert-lead" style="margin-top: 10px; margin-bottom: 0;"></p>
+      </div>
 
       <div class="cert-summary-box" id="certSummaryBox"></div>
 
       <div class="cert-actions">
         <a id="certWhatsappSendBtn" class="wa-cta-btn" href="#" target="_blank" rel="noopener">
-          🎓 Déclarer mon certificat sur WhatsApp (05 044 71 63)
+          💬 Obtenir mon certificat sur WhatsApp (05 044 71 63)
         </a>
       </div>
     </div>
@@ -230,14 +238,14 @@ with check (true);</pre>
     <div class="topbar-center">
       <div class="progress-wrapper">
         <div class="progress-meta">
-          <span id="progressLabel">Progression : 0 / 25 leçons</span>
+          <span id="progressLabel">Évolution Certificat : 0 / 25 leçons</span>
           <span id="progressPercent">0%</span>
         </div>
         <div class="progress-bar">
           <div id="progressFill" class="progress-fill" style="width: 0%"></div>
         </div>
-        <button type="button" id="claimCertTopBtn" class="cert-claim-top-btn hidden">
-          🎓 Déclarer mon certificat (25/25 • 100%)
+        <button type="button" id="claimCertTopBtn" class="cert-claim-top-btn pending">
+          🎓 Mon Certificat MasterClass (0/25 • 0%)
         </button>
       </div>
     </div>
@@ -259,6 +267,19 @@ with check (true);</pre>
     <!-- Panneau latéral des modules et leçons -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-user-card" id="sidebarUserCard"></div>
+      <div class="sidebar-cert-card" id="sidebarCertCard">
+        <div class="sidebar-cert-head">
+          <span>🎓 Évolution vers le Certificat</span>
+          <strong id="sidebarCertPct">0%</strong>
+        </div>
+        <div class="sidebar-cert-bar">
+          <div id="sidebarCertFill" class="sidebar-cert-fill" style="width: 0%"></div>
+        </div>
+        <div class="sidebar-cert-status" id="sidebarCertStatus">0 / 25 leçons validées — Continue pour débloquer ton certificat !</div>
+        <button type="button" id="sidebarCertBtn" class="sidebar-cert-btn">
+          Voir mon évolution &amp; Certificat
+        </button>
+      </div>
       <div class="sidebar-search">
         <input type="search" id="lessonSearch" placeholder="Rechercher un chapitre, une formule..." />
       </div>

@@ -6,7 +6,7 @@
 
   // Tu peux aussi coller tes clés Supabase directement ici en dur pour qu'elles soient actives automatiquement pour tous les visiteurs :
   const DEFAULT_SUPABASE_URL = "https://uhvjcdhhiexwoxyohayj.supabase.co";
-  const DEFAULT_SUPABASE_ANON_KEY = "";
+  const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVodmpjZGhpaGlld294eW9oYXlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDA1MzAsImV4cCI6MjExMjQ3NjUzMH0.2lvjqZpMscSyFdONGiXS7B3KA3AKBDQXcqV-isG3SwY";
 
   function getCloudConfig() {
     const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "{}");
